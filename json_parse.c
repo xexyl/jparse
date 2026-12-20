@@ -1495,8 +1495,7 @@ decode_json_string(char const *ptr, size_t len, size_t mlen, bool *nul_found, si
 		xb = 0;
 
 		/*
-		 * we check for a second \uxxxx first, in case it is a surrogate
-		 * pair
+		 * we check for a second \uxxxx first, in case it is a surrogate pair
 		 */
 		scanned = sscanf(ptr + i + 2, "%4x\\u%4x", &xa, &xb);
 		if (scanned == EOF) {
@@ -1511,16 +1510,23 @@ decode_json_string(char const *ptr, size_t len, size_t mlen, bool *nul_found, si
 
 		    warn(__func__, "reached EOF trying to scan for hex bytes");
 		    return NULL;
+
+		/*
+		 * if both code points are 0 (nul byte), report if requested via a non-NULL nul_found arg
+		 */
                 } else if (!xa && !xb) {
                     if (nul_found != NULL) {
                         *nul_found = true;
                     }
-		} else if (scanned == 1 || (scanned == 2 && surrogate_pair_to_codepoint((int32_t)xa, (int32_t)xb) < 0)) {
-		    /*
-		     * no possible surrogate pair found so proceed like there
-		     * was not another \uxxxx
-		     */
 
+		/*
+		 * no possible surrogate pair found so proceed like there was not another \uxxxx
+		 */
+		} else if (scanned == 1 || (scanned == 2 && surrogate_pair_to_codepoint((int32_t)xa, (int32_t)xb) < 0)) {
+
+		    /*
+		     * convert single codepoint into unicode bytes
+		     */
 		    bytes = codepoint_to_unicode(utf8, xa);
 		    if (bytes <= 0) {
 			/* error - clear allocated length and free buffer */
@@ -1534,25 +1540,32 @@ decode_json_string(char const *ptr, size_t len, size_t mlen, bool *nul_found, si
 			/* codepoint_to_unicode warns on error */
 			return NULL;
 		    }
+
 		    /*
-		     * bytes - 1 because we increment utf8 in the increment phase
-		     * of the loop
+		     * bytes - 1 because we increment utf8 in the increment phase of the loop
 		     */
 		    utf8 += bytes - 1;
+
 		    /*
 		     * however, for p we need to update the entire amount
 		     */
 		    p += bytes;
+
 		    /*
 		     * we increment by 5 because LITLEN("uxxxx") is 5: the for() loop
 		     * increments by 1 at the increment/update phase.
 		     */
 		    i += 5;
+
+		/*
+		 * in this case we have to check if we have a valid surrogate pair.
+		 */
 		} else if (scanned == 2) {
+
 		    /*
-		     * in this case we have to check if we have a valid
-		     * surrogate pair.
+		     * convert 1st codepoint into unicode bytes
 		     */
+		    bytes = codepoint_to_unicode(utf8, xa);
 		    surrogate = surrogate_pair_to_codepoint((int32_t)xa, (int32_t)xb);
 		    if (surrogate < 0) {
 			if (retlen != NULL) {
@@ -1567,6 +1580,9 @@ decode_json_string(char const *ptr, size_t len, size_t mlen, bool *nul_found, si
 			return NULL;
 		    }
 
+		    /*
+		     * convert 2nd codepoint into more unicode bytes
+		     */
 		    bytes = codepoint_to_unicode(utf8, surrogate);
 		    if (bytes <= 0) {
 			/* error - clear allocated length and free buffer */
@@ -1582,10 +1598,10 @@ decode_json_string(char const *ptr, size_t len, size_t mlen, bool *nul_found, si
 		    }
 
 		    /*
-		     * bytes - 1 because we increment utf8 in the increment phase
-		     * of the loop
+		     * bytes - 1 because we increment utf8 in the increment phase of the loop
 		     */
 		    utf8 += bytes - 1;
+
 		    /*
 		     * however, for p we need to update the entire amount
 		     */
@@ -1596,8 +1612,11 @@ decode_json_string(char const *ptr, size_t len, size_t mlen, bool *nul_found, si
 		     * LITLEN("\\uxxxx") is 11.
 		     */
 		    i += 11;
+
+		/*
+		 * error - clear allocated length and free buffer
+		 */
 		} else {
-		    /* error - clear allocated length and free buffer */
 		    if (retlen != NULL) {
 			*retlen = 0;
 		    }
