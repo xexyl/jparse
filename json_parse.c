@@ -69,7 +69,7 @@
 #include "json_util.h"
 
 /* for json string decoding */
-static char *decode_json_string(char const *ptr, size_t len, size_t mlen, size_t *retlen);
+static char *decode_json_string(char const *ptr, size_t len, size_t mlen, bool *nul_found, size_t *retlen);
 /* for json number strings */
 static bool json_process_decimal(struct json_number *item, char const *str, size_t len);
 static bool json_process_floating(struct json_number *item, char const *str, size_t len);
@@ -1319,6 +1319,7 @@ chkbyte2asciistr(void)
  *	ptr	    start of memory block to decode
  *	len	    length of block
  *	mlen	    length of decoded bytes to allocate
+ *	nul_found   found NUL byte
  *	retlen	    address of where to store allocated length, if retlen != NULL
  *
  * returns:
@@ -1328,7 +1329,7 @@ chkbyte2asciistr(void)
  * NOTE: this function is used by json_decode().
  */
 static char *
-decode_json_string(char const *ptr, size_t len, size_t mlen, size_t *retlen)
+decode_json_string(char const *ptr, size_t len, size_t mlen, bool *nul_found, size_t *retlen)
 {
     size_t alloc_len = 0;   /* allocated size of ret including guard bytes */
     char *ret = NULL;	    /* allocated encoding string or NULL */
@@ -1510,6 +1511,10 @@ decode_json_string(char const *ptr, size_t len, size_t mlen, size_t *retlen)
 
 		    warn(__func__, "reached EOF trying to scan for hex bytes");
 		    return NULL;
+                } else if (!xa && !xb) {
+                    if (nul_found != NULL) {
+                        *nul_found = true;
+                    }
 		} else if (scanned == 1 || (scanned == 2 && surrogate_pair_to_codepoint((int32_t)xa, (int32_t)xb) < 0)) {
 		    /*
 		     * no possible surrogate pair found so proceed like there
@@ -1674,6 +1679,7 @@ json_decode(char const *ptr, size_t len, bool quote, size_t *retlen)
     int scanned = 0;	    /* for sscanf() */
     size_t i;
     ssize_t bytes = 0;	    /* for utf8len() */
+    bool has_nul = false;   /* for decode function */
 
     /*
      * firewall
@@ -1906,7 +1912,7 @@ json_decode(char const *ptr, size_t len, bool quote, size_t *retlen)
    /*
      * decode JSON string
      */
-    ret = decode_json_string(ptr, (uintmax_t)len, (uintmax_t)mlen, retlen);
+    ret = decode_json_string(ptr, (uintmax_t)len, (uintmax_t)mlen, &has_nul, retlen);
 
     /*
      * return result, if not NULL
@@ -2443,6 +2449,7 @@ json_alloc(enum item_type type)
 	    item->converted = false;
 	    item->as_str = NULL;
 	    item->str = NULL;
+            item->has_nul = false;
 	};
 	break;
     case JTYPE_BOOL:

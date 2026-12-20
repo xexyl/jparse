@@ -2671,6 +2671,39 @@ vjson_tree_walk(struct json *node, unsigned int max_depth, unsigned int depth, b
     return;
 }
 
+/*
+ * json_str_has_null - locate embedded NUL in string
+ *
+ * given:
+ *      node    - pointer to struct json (which if a json string is checked for NUL)
+ *
+ * returns:
+ *      true ==> found NUL,
+ *      false ==> did not find NUL.
+ */
+bool
+json_str_has_nul(struct json *node)
+{
+    struct json_string *item = NULL;
+
+    if (node == NULL) {
+        err(50, __func__, "node is NULL");
+        not_reached();
+    }
+    if (node->type != JTYPE_STRING) {
+        return false;
+    }
+    item = &(node->item.string);
+    if (!VALID_JSON_NODE(item)) {
+        warn(__func__, "node is invalid");
+        return false;
+    }
+    else if (item != NULL && CONVERTED_PARSED_JSON_NODE(item)) {
+        return item->has_nul;
+    }
+
+    return false;
+}
 
 /*
  * json_util_parse_number_range	- parse a number ranges

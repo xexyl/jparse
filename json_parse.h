@@ -279,6 +279,7 @@ struct json_string
     size_t str_len;		/* length of str, not including final NUL */
 
     bool quote;			/* The original JSON string included surrounding '"'s */
+    bool has_nul;               /* has a \u0000 */
 
     bool same;			/* true => as_str same as str, JSON decoding not required */
 

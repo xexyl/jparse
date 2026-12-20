@@ -196,7 +196,7 @@ extern bool json_fprintf_value_bool(FILE *stream, char const *lead, char const *
 extern char const *json_type_name(enum item_type type);
 extern char const *json_item_type_name(const struct json *node);
 extern char const *json_get_type_str(struct json *node, bool encoded);
-extern struct json * open_json_dir_file(char const *dir, char const *filename);
+extern struct json *open_json_dir_file(char const *dir, char const *filename);
 extern void json_free(struct json *node, unsigned int depth, ...);
 extern void vjson_free(struct json *node, unsigned int depth, va_list ap);
 extern void json_fprint(struct json *node, unsigned int depth, ...);
@@ -208,6 +208,7 @@ extern void json_tree_walk(struct json *node, unsigned int max_depth, unsigned i
 			   void (*vcallback)(struct json *, unsigned int, va_list), ...);
 extern void vjson_tree_walk(struct json *node, unsigned int max_depth, unsigned int depth, bool post_order,
 			    void (*vcallback)(struct json *, unsigned int, va_list), va_list ap);
+extern bool json_str_has_nul(struct json *);
 
 /* WARNING: the below functions are VERY subject to change, if they are not deleted */
 bool json_util_parse_number_range(const char *option, char *optarg, bool allow_negative, struct json_util_number *number);
