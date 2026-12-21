@@ -32,7 +32,7 @@ test_malformed_unicode(void)
     char *decoded = NULL;
     size_t retlen = 123;
 
-    decoded = json_decode(malformed, strlen(malformed), false, &retlen);
+    decoded = json_decode(malformed, strlen(malformed), false, NULL, &retlen);
     if (decoded != NULL) {
 	fprintf(stderr, "json_decode() unexpectedly decoded malformed unicode escape\n");
 	free(decoded);

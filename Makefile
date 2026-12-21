@@ -220,10 +220,11 @@ CFLAGS= ${C_STD} ${C_OPT} ${WARN_FLAGS} ${C_SPECIAL} ${LDFLAGS}
 # source files that are permanent (not made, nor removed)
 #
 C_SRC= jparse_main.c json_sem.c json_util.c \
-       jsemtblgen.c jstrdecode.c jstrencode.c util.c verge.c jstr_util.c jval.c jprint.c
+       jsemtblgen.c jstrdecode.c jstrencode.c util.c verge.c jstr_util.c jval.c \
+       jprint.c json_utf8.c
 H_SRC= jparse.h jparse_main.h jsemtblgen.h json_parse.h json_sem.h json_util.h jval.h \
        jstrdecode.h jstrencode.h sorry.tm.ca.h util.h verge.h jparse.tab.ref.h \
-       jstr_util.h version.h jprint.h
+       jstr_util.h version.h jprint.h json_utf8.h
 #
 PICKY_OPTIONS= -c -e -s -t8 -u -v -w132
 
@@ -427,7 +428,7 @@ PROG_TARGETS= jparse verge jsemtblgen jstrdecode jstrencode jval jprint
 #
 H_SRC_TARGETS= jparse.h jparse.lex.h jparse.lex.ref.h jparse.tab.h jparse.tab.ref.h \
 	       jparse_main.h jval.h json_parse.h json_sem.h json_util.h sorry.tm.ca.h util.h \
-	       version.h json_utf8.h verge.h jprint.h
+	       version.h verge.h jprint.h
 
 # what to make by all but NOT to removed by clobber
 #
@@ -1367,6 +1368,7 @@ json_parse.o: jparse.h jparse.tab.h json_parse.c json_parse.h json_sem.h \
     json_utf8.h json_util.h util.h
 json_sem.o: jparse.h jparse.tab.h json_parse.h json_sem.c json_sem.h \
     json_utf8.h json_util.h util.h
+json_utf8.o: json_utf8.c json_utf8.h util.h
 json_util.o: jparse.h jparse.tab.h json_parse.h json_sem.h json_utf8.h \
     json_util.c json_util.h util.h
 jstr_util.o: jparse.h jparse.tab.h json_parse.h json_sem.h json_utf8.h \

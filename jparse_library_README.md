@@ -734,7 +734,7 @@ There are a number of flags that indicate certain things when parsing JSON
 strings. The general form of the debug output is:
 
 ```
-JSON tree[5]:	lvl: 0	type: JTYPE_STRING	len{p,c:qPa}: 3	value:	"foo"
+JSON tree[5]:	lvl: 0	type: JTYPE_STRING	len{p,c:qPa0}: 3	value:	"foo"
 ```
 
 where `type: JTYPE_STRING` indicates it is a JSON string, `len{...}: 3`
@@ -758,7 +758,10 @@ not required).
 
 4. `a`: first char is alphanumeric after decoding
 
-5. `U`: UPPER case chars found after decoding.
+5. `U`: UPPER case chars found after decoding
+
+6. '0' : embedded NUL byte found
+
 
 
 <div id="jtype-bool-debug-output"></div>

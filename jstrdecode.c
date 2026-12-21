@@ -326,10 +326,11 @@ jstrdecode_stream(FILE *in_stream, bool ignore_nl, bool quote, bool json_parse)
             tree = NULL;
         }
     }
+
     /*
      * decode data read from input stream
      */
-    buf = json_decode(input, inputlen, quote, &bufsiz);
+    buf = json_decode(input, inputlen, quote, NULL, &bufsiz);
     if (buf == NULL) {
 	/* free input */
 	if (input != NULL) {
@@ -584,10 +585,11 @@ main(int argc, char **argv)
                         tree = NULL;
                     }
                 }
+
 		/*
 		 * decode arg
 		 */
-		buf = json_decode_str(input, quote, &bufsiz);
+		buf = json_decode_str(input, quote, NULL, &bufsiz);
 		if (buf == NULL) {
 		    warn(__func__, "error while decoding processing arg: %d", i-optind);
 		    success = false;
