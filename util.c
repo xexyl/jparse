@@ -82,7 +82,7 @@
 bool
 is_string(char const * const ptr, size_t len)
 {
-    char *nul_found = NULL;	/* where a NUL character was found, if any */
+    char *has_nul = NULL;	/* where a NUL character was found, if any */
 
     /*
      * firewall
@@ -95,18 +95,18 @@ is_string(char const * const ptr, size_t len)
     /*
      * look for a NUL byte
      */
-    nul_found = memchr(ptr, '\0', len);
+    has_nul = memchr(ptr, '\0', len);
 
     /*
      * process the result of the NUL byte search
      */
-    if (nul_found == NULL) {
+    if (has_nul == NULL) {
 	dbg(DBG_VVHIGH, "is_string: no NUL found from ptr through ptr[%zu]", (len-1));
 	return false;
     }
-    if ((nul_found-ptr) != (ptrdiff_t)(len-1)) {
+    if ((has_nul-ptr) != (ptrdiff_t)(len-1)) {
 	dbg(DBG_VVHIGH, "is_string: found NUL at ptr[%td] != ptr[%zu]",
-			(nul_found-ptr), (len-1));
+			(has_nul-ptr), (len-1));
 	return false;
     }
 

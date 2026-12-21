@@ -69,7 +69,7 @@
 #include "json_util.h"
 
 /* for json string decoding */
-static char *decode_json_string(char const *ptr, size_t len, size_t mlen, bool *nul_found, size_t *retlen);
+static char *decode_json_string(char const *ptr, size_t len, size_t mlen, bool *has_nul, size_t *retlen);
 /* for json number strings */
 static bool json_process_decimal(struct json_number *item, char const *str, size_t len);
 static bool json_process_floating(struct json_number *item, char const *str, size_t len);
@@ -389,6 +389,7 @@ jdecencchk(int entertainment)
     size_t mlen = 0;	/* length of allocated encoding string */
     char *mstr2 = NULL;	/* allocated decoding string */
     size_t mlen2 = 0;	/* length of allocated decoding string */
+    bool has_nul = false;   /* true ==> found NUL byte */
 
     /*
      *	:-)
@@ -397,16 +398,15 @@ jdecencchk(int entertainment)
     /*
      * test decoding the JSON encoded string
      */
-    dbg(DBG_VVVHIGH, "testing json_decode_str(<%s>, false, &mlen2)", decstr);
+    dbg(DBG_VVVHIGH, "testing json_decode_str(<%s>, false, &has_nul, &mlen2)", decstr);
     /* test json_decode_str() */
-    mstr2 = json_decode_str(decstr, false, &mlen2);
+    mstr2 = json_decode_str(decstr, false, &has_nul, &mlen2);
     if (mstr2 == NULL) {
-	err(147, __func__, "json_decode_str(<%s>, false, *mlen2: %zu) == NULL",
-			   decstr, mlen2);
+	err(147, __func__, "json_decode_str(<%s>, false, *has_nul: %s, *mlen2: %zu) == NULL",
+			   decstr, booltostr(has_nul), mlen2);
 	not_reached();
     }
-
-    dbg(DBG_HIGH, "decoded string: %s (len: %zu)", mstr2, mlen2);
+    dbg(DBG_HIGH, "decoded string: %s (has_nul: %s, len: %zu)", mstr2, booltostr(has_nul), mlen2);
 
     /*
      * encode the string we just decoded
@@ -452,30 +452,28 @@ jdecencchk(int entertainment)
     /*
      * test decoding the JSON encoded string
      */
-    dbg(DBG_VVVHIGH, "testing json_decode_str(<%s>, false, &mlen2)", decstr);
+    dbg(DBG_VVVHIGH, "testing json_decode_str(<%s>, false, &has_nul, &mlen2)", decstr);
     /* test json_decode_str() */
-    mstr2 = json_decode_str(decstr, false, &mlen2);
+    mstr2 = json_decode_str(decstr, false, &has_nul, &mlen2);
     if (mstr2 == NULL) {
-	err(150, __func__, "json_decode_str(<%s>, false, *mlen2: %zu) == NULL",
-			   decstr, mlen2);
+	err(150, __func__, "json_decode_str(<%s>, false, *has_nul: %s, *mlen2: %zu) == NULL",
+			   decstr, booltostr(has_nul), mlen2);
 	not_reached();
     }
-
-    dbg(DBG_HIGH, "decoded string: %s (len: %zu)", mstr2, mlen2);
+    dbg(DBG_HIGH, "decoded string: %s (has_nul: %s, len: %zu)", mstr2, booltostr(has_nul), mlen2);
 
     /*
      * decode another string that should not match the above decoded string
      */
     decstr2 = "\\u006f\\u0302";
-    dbg(DBG_VVVHIGH, "testing json_decode_str(<%s>, false, &mlen)", decstr2);
-    mstr = json_decode_str(decstr2, false, &mlen);
+    dbg(DBG_VVVHIGH, "testing json_decode_str(<%s>, false, &has_nul, &mlen)", decstr2);
+    mstr = json_decode_str(decstr2, false, &has_nul, &mlen);
     if (mstr == NULL) {
-	err(151, __func__, "json_decode_str(<%s>, false, *mlen: %zu) == NULL",
-			   decstr2, mlen);
+	err(151, __func__, "json_decode_str(<%s>, false, *has_nul: %s, *mlen: %zu) == NULL",
+			   decstr2, booltostr(has_nul), mlen);
 	not_reached();
     }
-    dbg(DBG_HIGH, "decoded string: %s (len: %zu)", mstr, mlen);
-
+    dbg(DBG_HIGH, "decoded string: %s (has_nul: %s, len: %zu)", mstr2, booltostr(has_nul), mlen2);
 
     /*
      * verify that the decoded strings do NOT match
@@ -512,16 +510,16 @@ jdecencchk(int entertainment)
 	/*
 	 * test decoding the JSON encoded string
 	 */
-	dbg(DBG_VVVHIGH, "testing json_decode_str(<%s>, false, &mlen2)", decstr);
+	dbg(DBG_VVVHIGH, "testing json_decode_str(<%s>, false, &has_nul, &mlen2)", decstr);
 	/* test json_decode_str() */
-	mstr2 = json_decode_str(decstr, false, &mlen2);
+	mstr2 = json_decode_str(decstr, false, &has_nul, &mlen2);
 	if (mstr2 == NULL) {
-	    err(153, __func__, "json_decode_str(<%s>, false, *mlen2: %zu) == NULL",
-			       decstr, mlen2);
+	    err(153, __func__, "json_decode_str(<%s>, false, *has_nul: %s, *mlen2: %zu) == NULL",
+			       decstr, booltostr(has_nul), mlen2);
 	    not_reached();
 	} else {
 	    dbg(DBG_MED, "%s == %s", decstr, mstr2);
-	    dbg(DBG_HIGH, "decoded string: %s (len: %zu)", mstr2, mlen2);
+	    dbg(DBG_HIGH, "decoded string: %s (has_nul: %s, len: %zu)", mstr2, booltostr(has_nul), mlen2);
 
 	    /*
 	     * encode the string we just decoded
@@ -567,15 +565,15 @@ jdecencchk(int entertainment)
 	/*
 	 * test decoding the JSON encoded string
 	 */
-	dbg(DBG_VVVHIGH, "testing json_decode_str(<%s>, false, &mlen2)", decstr);
+	dbg(DBG_VVVHIGH, "testing json_decode_str(<%s>, false, &has_nul, &mlen2)", decstr);
 	/* test json_decode_str() */
-	mstr2 = json_decode_str(decstr, false, &mlen2);
+	mstr2 = json_decode_str(decstr, false, &has_nul, &mlen2);
 	if (mstr2 == NULL) {
-	    err(156, __func__, "json_decode_str(<%s>, false, *mlen2: %zu) == NULL",
-			       decstr, mlen2);
+	    err(156, __func__, "json_decode_str(<%s>, false, *has_nul: %s, *mlen2: %zu) == NULL",
+			       decstr, booltostr(has_nul), mlen2);
 	    not_reached();
 	} else {
-	    dbg(DBG_HIGH, "decoded string: %s (len: %zu)", mstr2, mlen2);
+	    dbg(DBG_HIGH, "decoded string: %s (has_nul: %s, len: %zu)", mstr2, booltostr(has_nul), mlen2);
 	    dbg(DBG_MED, "%s == %s", decstr, mstr2);
 
 	    /*
@@ -627,16 +625,16 @@ jdecencchk(int entertainment)
 	    /*
 	     * test decoding the JSON encoded string
 	     */
-	    dbg(DBG_VVVHIGH, "testing json_decode_str(<%s>, false, &mlen2)", decstr);
+	    dbg(DBG_VVVHIGH, "testing json_decode_str(<%s>, false, &has_nul, &mlen2)", decstr);
 	    /* test json_decode_str() */
-	    mstr2 = json_decode_str(decstr, false, &mlen2);
+	    mstr2 = json_decode_str(decstr, false, &has_nul, &mlen2);
 	    if (mstr2 == NULL) {
-		err(159, __func__, "json_decode_str(<%s>, false, *mlen2: %zu) == NULL",
-				   decstr, mlen2);
+		err(159, __func__, "json_decode_str(<%s>, false, *has_nul: %s, *mlen2: %zu) == NULL",
+				   decstr, booltostr(has_nul), mlen2);
 		not_reached();
 	    } else {
 
-		dbg(DBG_HIGH, "decoded string: %s (len: %zu)", mstr2, mlen2);
+		dbg(DBG_HIGH, "decoded string: %s (has_nul: %s, len: %zu)", mstr2, booltostr(has_nul), mlen2);
 		dbg(DBG_MED, "%s == %s", decstr, mstr2);
 
 		/*
@@ -687,16 +685,16 @@ jdecencchk(int entertainment)
 	    /*
 	     * test decoding the JSON encoded string
 	     */
-	    dbg(DBG_VVVHIGH, "testing json_decode_str(<%s>, false, &mlen2)", decstr);
+	    dbg(DBG_VVVHIGH, "testing json_decode_str(<%s>, false, &has_nul, &mlen2)", decstr);
 	    /* test json_decode_str() */
-	    mstr2 = json_decode_str(decstr, false, &mlen2);
+	    mstr2 = json_decode_str(decstr, false, &has_nul, &mlen2);
 	    if (mstr2 == NULL) {
-		err(162, __func__, "json_decode_str(<%s>, false, *mlen2: %zu) == NULL",
-				   decstr, mlen2);
+		err(162, __func__, "json_decode_str(<%s>, false, *has_nul: %s, *mlen2: %zu) == NULL",
+				   decstr, booltostr(has_nul), mlen2);
 		not_reached();
 	    } else {
 
-		dbg(DBG_HIGH, "decoded string: %s (len: %zu)", mstr2, mlen2);
+		dbg(DBG_HIGH, "decoded string: %s (has_nul: %s, len: %zu)", mstr2, booltostr(has_nul), mlen2);
 		dbg(DBG_MED, "%s == %s", decstr, mstr2);
 
 		/*
@@ -748,16 +746,16 @@ jdecencchk(int entertainment)
 		/*
 		 * test decoding the JSON encoded string
 		 */
-		dbg(DBG_VVVHIGH, "testing json_decode_str(<%s>, false, &mlen2)", decstr);
+		dbg(DBG_VVVHIGH, "testing json_decode_str(<%s>, false, &has_nul, &mlen2)", decstr);
 		/* test json_decode_str() */
-		mstr2 = json_decode_str(decstr, false, &mlen2);
+		mstr2 = json_decode_str(decstr, false, &has_nul, &mlen2);
 		if (mstr2 == NULL) {
-		    err(165, __func__, "json_decode_str(<%s>, false, *mlen2: %zu) == NULL",
-				       decstr, mlen2);
+		    err(165, __func__, "json_decode_str(<%s>, false, *has_nul: %s, *mlen2: %zu) == NULL",
+				       decstr, booltostr(has_nul), mlen2);
 		    not_reached();
 		} else {
 
-		    dbg(DBG_HIGH, "decoded string: %s (len: %zu)", mstr2, mlen2);
+		    dbg(DBG_HIGH, "decoded string: %s (has_nul: %s, len: %zu)", mstr2, booltostr(has_nul), mlen2);
 		    dbg(DBG_MED, "%s == %s", decstr, mstr2);
 
 		    /*
@@ -819,17 +817,15 @@ jdecencchk(int entertainment)
     /*
      * test decoding the JSON encoded string
      */
-    dbg(DBG_VVVHIGH, "testing json_decode_str(<%s>, false, &mlen2)", decstr);
+    dbg(DBG_VVVHIGH, "testing json_decode_str(<%s>, false, &has_nul, &mlen2)", decstr);
     /* test json_decode_str() */
-    mstr2 = json_decode_str(decstr, false, &mlen2);
+    mstr2 = json_decode_str(decstr, false, &has_nul, &mlen2);
     if (mstr2 == NULL) {
-	err(168, __func__, "json_decode_str(<%s>, false, *mlen2: %zu) == NULL",
-			   decstr, mlen2);
+	err(168, __func__, "json_decode_str(<%s>, false, *has_nul: %s, *mlen2: %zu) == NULL",
+			   decstr, booltostr(has_nul), mlen2);
 	not_reached();
     }
-
-    dbg(DBG_HIGH, "decoded string: %s (len: %zu)", mstr2, mlen2);
-
+    dbg(DBG_HIGH, "decoded string: %s (has_nul: %s, len: %zu)", mstr2, booltostr(has_nul), mlen2);
 
     /*
      * encode the string we just decoded
@@ -841,7 +837,6 @@ jdecencchk(int entertainment)
 	not_reached();
     }
     dbg(DBG_HIGH, "encoded string: %s (len: %zu)", mstr, mlen);
-
 
     /*
      * verify that the encoded string matches the original string
@@ -868,7 +863,52 @@ jdecencchk(int entertainment)
 	mstr2 = NULL;
     }
 
+    /*
+     * hi\u0000hello - embedded NUL byte
+     */
+    decstr = "hi\\u0000hello";
+    /*
+     * test decoding the JSON encoded string
+     */
+    dbg(DBG_VVVHIGH, "testing json_decode_str(<%s>, false, &has_nul, &mlen2)", decstr);
+    /* test json_decode_str() */
+    mstr2 = json_decode_str(decstr, false, &has_nul, &mlen2);
+    if (mstr2 == NULL) {
+	err(171, __func__, "json_decode_str(<%s>, false, *has_nul: %s, *mlen2: %zu) == NULL",
+			   decstr, booltostr(has_nul), mlen2);
+	not_reached();
+    }
+    if (has_nul == false) {
+	err(172, __func__, "json_decode_str(<%s>, false, *has_nul: false, *mlen2: %zu): has_nul was set to false",
+                           decstr, mlen2);
+	not_reached();
+    }
+    if (mlen2 != sizeof("hi\0hello")-1) {
+	err(173, __func__, "json_decode_str(<%s>, false, *has_nul: %s, *mlen2: %zu): mlen2 set to %zu",
+			   decstr, booltostr(has_nul), mlen2, sizeof("hi\0hello")-1);
+	not_reached();
+    }
 
+    /*
+     * verify the decoded string is correct
+     */
+    if (memcmp(mstr2, "hi\0hello", sizeof("hi\0hello")-1) != 0) {
+	err(174, __func__, "mstr2: != \"hi\\0hello\"");
+	not_reached();
+    }
+    dbg(DBG_HIGH, "decoded string: \"hi\\0hello\" (has_nul: %s, len: %zu)", booltostr(has_nul), mlen2);
+
+    /*
+     * free strings
+     */
+    if (mstr != NULL) {
+	free(mstr);
+	mstr = NULL;
+    }
+    if (mstr2 != NULL) {
+	free(mstr2);
+	mstr2 = NULL;
+    }
 
     /*
      * Don't Panic, unless you're the praying human or the One Ring (or, as
@@ -898,13 +938,14 @@ chkbyte2asciistr(void)
     size_t mlen = 0;	/* length of allocated encoding string */
     char *mstr2 = NULL;	/* allocated decoding string */
     size_t mlen2 = 0;	/* length of allocated decoding string */
+    bool has_nul = false;   /* true ==> found NUL byte */
     unsigned int i;
 
     /*
      * assert: bits in byte must be 8
      */
     if (BITS_IN_BYTE != 8) {
-	err(171, __func__, "BITS_IN_BYTE: %d != 8", BITS_IN_BYTE);
+	err(175, __func__, "BITS_IN_BYTE: %d != 8", BITS_IN_BYTE);
 	not_reached();
     }
 
@@ -912,7 +953,7 @@ chkbyte2asciistr(void)
      * assert: JSON_BYTE_VALUES must be 256
      */
     if (JSON_BYTE_VALUES != 256) {
-	err(172, __func__, "JSON_BYTE_VALUES: %zu != 256", (size_t)JSON_BYTE_VALUES);
+	err(176, __func__, "JSON_BYTE_VALUES: %zu != 256", (size_t)JSON_BYTE_VALUES);
 	not_reached();
     }
 
@@ -920,7 +961,7 @@ chkbyte2asciistr(void)
      * assert: table must be of size 256
      */
     if (TBLLEN(byte2asciistr) != JSON_BYTE_VALUES) {
-	err(173, __func__, "byte2asciistr table length is %zu instead of %zu",
+	err(177, __func__, "byte2asciistr table length is %zu instead of %zu",
 			   TBLLEN(byte2asciistr), (size_t)JSON_BYTE_VALUES);
 	not_reached();
     }
@@ -930,7 +971,7 @@ chkbyte2asciistr(void)
      */
     for (i=0; i < JSON_BYTE_VALUES; ++i) {
 	if (byte2asciistr[i].byte != i) {
-	    err(174, __func__, "byte2asciistr[0x%02x].byte: %d != %d", i, byte2asciistr[i].byte, i);
+	    err(178, __func__, "byte2asciistr[0x%02x].byte: %d != %d", i, byte2asciistr[i].byte, i);
 	    not_reached();
 	}
     }
@@ -940,7 +981,7 @@ chkbyte2asciistr(void)
      */
     for (i=0; i < JSON_BYTE_VALUES; ++i) {
 	if (byte2asciistr[i].enc == NULL) {
-	    err(175, __func__, "byte2asciistr[0x%02x].enc == NULL", i);
+	    err(179, __func__, "byte2asciistr[0x%02x].enc == NULL", i);
 	    not_reached();
 	}
     }
@@ -950,7 +991,7 @@ chkbyte2asciistr(void)
      */
     for (i=0; i < JSON_BYTE_VALUES; ++i) {
 	if (strlen(byte2asciistr[i].enc) != byte2asciistr[i].len) {
-	    err(176, __func__, "byte2asciistr[0x%02x].enc length: %zu != byte2asciistr[0x%02x].len: %zu",
+	    err(180, __func__, "byte2asciistr[0x%02x].enc length: %zu != byte2asciistr[0x%02x].len: %zu",
 			       i, strlen(byte2asciistr[i].enc),
 			       i, byte2asciistr[i].len);
 	    not_reached();
@@ -962,18 +1003,18 @@ chkbyte2asciistr(void)
      */
     for (i=0x00; i <= 0x07; ++i) {
 	if (byte2asciistr[i].len != LITLEN("\\uxxxx")) {
-	    err(177, __func__, "byte2asciistr[0x%02x].enc length: %zu != %zu",
+	    err(181, __func__, "byte2asciistr[0x%02x].enc length: %zu != %zu",
 			       i, strlen(byte2asciistr[i].enc),
 			       LITLEN("\\uxxxx"));
 	    not_reached();
 	}
 	ret = sscanf(byte2asciistr[i].enc, "\\u%04x%c", &int_hexval, &guard);
 	if (ret != 1) {
-	    err(178, __func__, "byte2asciistr[0x%02x].enc: <%s> is not in <\\uxxxx> form", i, byte2asciistr[i].enc);
+	    err(182, __func__, "byte2asciistr[0x%02x].enc: <%s> is not in <\\uxxxx> form", i, byte2asciistr[i].enc);
 	    not_reached();
 	}
 	if (i != int_hexval) {
-	    err(179, __func__, "byte2asciistr[0x%02x].enc: <%s> != <\\u%04x> form", i, byte2asciistr[i].enc, i);
+	    err(183, __func__, "byte2asciistr[0x%02x].enc: <%s> != <\\u%04x> form", i, byte2asciistr[i].enc, i);
 	    not_reached();
 	}
     }
@@ -984,38 +1025,6 @@ chkbyte2asciistr(void)
     indx = 0x08;
     encstr = "\\b";
     if (byte2asciistr[indx].len != LITLEN("\\b")) {
-	err(180, __func__, "byte2asciistr[0x%02x].enc length: %zu != %zu",
-			   indx, strlen(byte2asciistr[indx].enc),
-			   strlen(encstr));
-	not_reached();
-    }
-    if (strcmp(byte2asciistr[indx].enc, encstr) != 0) {
-	err(181, __func__, "byte2asciistr[0x%02x].enc: <%s> != <%s>", indx, byte2asciistr[indx].enc, encstr);
-	not_reached();
-    }
-
-    /*
-     * assert: \x09 encodes to \t
-     */
-    indx = 0x09;
-    encstr = "\\t";
-    if (byte2asciistr[indx].len != LITLEN("\\b")) {
-	err(182, __func__, "byte2asciistr[0x%02x].enc length: %zu != %zu",
-			   indx, strlen(byte2asciistr[indx].enc),
-			   strlen(encstr));
-	not_reached();
-    }
-    if (strcmp(byte2asciistr[indx].enc, encstr) != 0) {
-	err(183, __func__, "byte2asciistr[0x%02x].enc: <%s> != <%s>", indx, byte2asciistr[indx].enc, encstr);
-	not_reached();
-    }
-
-    /*
-     * assert: \x0a encodes to \n
-     */
-    indx = 0x0a;
-    encstr = "\\n";
-    if (byte2asciistr[indx].len != strlen(encstr)) {
 	err(184, __func__, "byte2asciistr[0x%02x].enc length: %zu != %zu",
 			   indx, strlen(byte2asciistr[indx].enc),
 			   strlen(encstr));
@@ -1027,11 +1036,11 @@ chkbyte2asciistr(void)
     }
 
     /*
-     * assert: \x0b encodes to \u000b
+     * assert: \x09 encodes to \t
      */
-    indx = 0x0b;
-    encstr = "\\u000b";
-    if (byte2asciistr[indx].len != strlen(encstr)) {
+    indx = 0x09;
+    encstr = "\\t";
+    if (byte2asciistr[indx].len != LITLEN("\\b")) {
 	err(186, __func__, "byte2asciistr[0x%02x].enc length: %zu != %zu",
 			   indx, strlen(byte2asciistr[indx].enc),
 			   strlen(encstr));
@@ -1043,10 +1052,10 @@ chkbyte2asciistr(void)
     }
 
     /*
-     * assert: \x0c encodes to \f
+     * assert: \x0a encodes to \n
      */
-    indx = 0x0c;
-    encstr = "\\f";
+    indx = 0x0a;
+    encstr = "\\n";
     if (byte2asciistr[indx].len != strlen(encstr)) {
 	err(188, __func__, "byte2asciistr[0x%02x].enc length: %zu != %zu",
 			   indx, strlen(byte2asciistr[indx].enc),
@@ -1059,10 +1068,10 @@ chkbyte2asciistr(void)
     }
 
     /*
-     * assert: \x0d encodes to \r
+     * assert: \x0b encodes to \u000b
      */
-    indx = 0x0d;
-    encstr = "\\r";
+    indx = 0x0b;
+    encstr = "\\u000b";
     if (byte2asciistr[indx].len != strlen(encstr)) {
 	err(190, __func__, "byte2asciistr[0x%02x].enc length: %zu != %zu",
 			   indx, strlen(byte2asciistr[indx].enc),
@@ -1075,22 +1084,54 @@ chkbyte2asciistr(void)
     }
 
     /*
+     * assert: \x0c encodes to \f
+     */
+    indx = 0x0c;
+    encstr = "\\f";
+    if (byte2asciistr[indx].len != strlen(encstr)) {
+	err(192, __func__, "byte2asciistr[0x%02x].enc length: %zu != %zu",
+			   indx, strlen(byte2asciistr[indx].enc),
+			   strlen(encstr));
+	not_reached();
+    }
+    if (strcmp(byte2asciistr[indx].enc, encstr) != 0) {
+	err(193, __func__, "byte2asciistr[0x%02x].enc: <%s> != <%s>", indx, byte2asciistr[indx].enc, encstr);
+	not_reached();
+    }
+
+    /*
+     * assert: \x0d encodes to \r
+     */
+    indx = 0x0d;
+    encstr = "\\r";
+    if (byte2asciistr[indx].len != strlen(encstr)) {
+	err(194, __func__, "byte2asciistr[0x%02x].enc length: %zu != %zu",
+			   indx, strlen(byte2asciistr[indx].enc),
+			   strlen(encstr));
+	not_reached();
+    }
+    if (strcmp(byte2asciistr[indx].enc, encstr) != 0) {
+	err(195, __func__, "byte2asciistr[0x%02x].enc: <%s> != <%s>", indx, byte2asciistr[indx].enc, encstr);
+	not_reached();
+    }
+
+    /*
      * assert: \x0e-\x1f encodes to \uxxxx
      */
     for (i=0x0e; i <= 0x1f; ++i) {
 	if (byte2asciistr[i].len != LITLEN("\\uxxxx")) {
-	    err(192, __func__, "byte2asciistr[0x%02x].enc length: %zu != %zu",
+	    err(196, __func__, "byte2asciistr[0x%02x].enc length: %zu != %zu",
 			       i, strlen(byte2asciistr[i].enc),
 			       LITLEN("\\uxxxx"));
 	    not_reached();
 	}
 	ret = sscanf(byte2asciistr[i].enc, "\\u%04x%c", &int_hexval, &guard);
 	if (ret != 1) {
-	    err(193, __func__, "byte2asciistr[0x%02x].enc: <%s> is not in <\\uxxxx> form", i, byte2asciistr[i].enc);
+	    err(197, __func__, "byte2asciistr[0x%02x].enc: <%s> is not in <\\uxxxx> form", i, byte2asciistr[i].enc);
 	    not_reached();
 	}
 	if (i != int_hexval) {
-	    err(194, __func__, "byte2asciistr[0x%02x].enc: <%s> != <\\u%04x> form", i, byte2asciistr[i].enc, i);
+	    err(198, __func__, "byte2asciistr[0x%02x].enc: <%s> != <\\u%04x> form", i, byte2asciistr[i].enc, i);
 	    not_reached();
 	}
     }
@@ -1099,37 +1140,6 @@ chkbyte2asciistr(void)
      * assert: \x20-\x21 encodes to the character
      */
     for (i=0x20; i <= 0x21; ++i) {
-	if (byte2asciistr[i].len != 1) {
-	    err(195, __func__, "byte2asciistr[0x%02x].enc length: %zu != %d",
-			       i, strlen(byte2asciistr[i].enc), 1);
-	    not_reached();
-	}
-	if ((unsigned int)(byte2asciistr[i].enc[0]) != i) {
-	    err(196, __func__, "byte2asciistr[0x%02x].enc: <%s> is not <%c>", i, byte2asciistr[i].enc, (char)i);
-	    not_reached();
-	}
-    }
-
-    /*
-     * assert: \x22 encodes to \"
-     */
-    indx = 0x22;
-    encstr = "\\\"";
-    if (byte2asciistr[indx].len != strlen(encstr)) {
-	err(197, __func__, "byte2asciistr[0x%02x].enc length: %zu != %zu",
-			   indx, strlen(byte2asciistr[indx].enc),
-			   strlen(encstr));
-	not_reached();
-    }
-    if (strcmp(byte2asciistr[indx].enc, encstr) != 0) {
-	err(198, __func__, "byte2asciistr[0x%02x].enc: <%s> != <%s>", indx, byte2asciistr[indx].enc, encstr);
-	not_reached();
-    }
-
-    /*
-     * assert: \x23-\x5b encodes to the character
-     */
-    for (i=0x23; i <= 0x5b; ++i) {
 	if (byte2asciistr[i].len != 1) {
 	    err(199, __func__, "byte2asciistr[0x%02x].enc length: %zu != %d",
 			       i, strlen(byte2asciistr[i].enc), 1);
@@ -1142,10 +1152,10 @@ chkbyte2asciistr(void)
     }
 
     /*
-     * assert: \x5c encodes to \\
+     * assert: \x22 encodes to \"
      */
-    indx = 0x5c;
-    encstr = "\\\\";
+    indx = 0x22;
+    encstr = "\\\"";
     if (byte2asciistr[indx].len != strlen(encstr)) {
 	err(201, __func__, "byte2asciistr[0x%02x].enc length: %zu != %zu",
 			   indx, strlen(byte2asciistr[indx].enc),
@@ -1158,9 +1168,9 @@ chkbyte2asciistr(void)
     }
 
     /*
-     * assert: \x5d-\x7e encodes to the character
+     * assert: \x23-\x5b encodes to the character
      */
-    for (i=0x5d; i <= 0x7e; ++i) {
+    for (i=0x23; i <= 0x5b; ++i) {
 	if (byte2asciistr[i].len != 1) {
 	    err(203, __func__, "byte2asciistr[0x%02x].enc length: %zu != %d",
 			       i, strlen(byte2asciistr[i].enc), 1);
@@ -1173,22 +1183,53 @@ chkbyte2asciistr(void)
     }
 
     /*
+     * assert: \x5c encodes to \\
+     */
+    indx = 0x5c;
+    encstr = "\\\\";
+    if (byte2asciistr[indx].len != strlen(encstr)) {
+	err(205, __func__, "byte2asciistr[0x%02x].enc length: %zu != %zu",
+			   indx, strlen(byte2asciistr[indx].enc),
+			   strlen(encstr));
+	not_reached();
+    }
+    if (strcmp(byte2asciistr[indx].enc, encstr) != 0) {
+	err(206, __func__, "byte2asciistr[0x%02x].enc: <%s> != <%s>", indx, byte2asciistr[indx].enc, encstr);
+	not_reached();
+    }
+
+    /*
+     * assert: \x5d-\x7e encodes to the character
+     */
+    for (i=0x5d; i <= 0x7e; ++i) {
+	if (byte2asciistr[i].len != 1) {
+	    err(207, __func__, "byte2asciistr[0x%02x].enc length: %zu != %d",
+			       i, strlen(byte2asciistr[i].enc), 1);
+	    not_reached();
+	}
+	if ((unsigned int)(byte2asciistr[i].enc[0]) != i) {
+	    err(208, __func__, "byte2asciistr[0x%02x].enc: <%s> is not <%c>", i, byte2asciistr[i].enc, (char)i);
+	    not_reached();
+	}
+    }
+
+    /*
      * assert: \x7f encodes to \u007f
      */
     for (i=0x7f; i <= 0x7f; ++i) {
 	if (byte2asciistr[i].len != LITLEN("\\uxxxx")) {
-	    err(205, __func__, "byte2asciistr[0x%02x].enc length: %zu != %zu",
+	    err(209, __func__, "byte2asciistr[0x%02x].enc length: %zu != %zu",
 			       i, strlen(byte2asciistr[i].enc),
 			       LITLEN("\\uxxxx"));
 	    not_reached();
 	}
 	ret = sscanf(byte2asciistr[i].enc, "\\u%04x%c", &int_hexval, &guard);
 	if (ret != 1) {
-	    err(206, __func__, "byte2asciistr[0x%02x].enc: <%s> is not in <\\uxxxx> form", i, byte2asciistr[i].enc);
+	    err(210, __func__, "byte2asciistr[0x%02x].enc: <%s> is not in <\\uxxxx> form", i, byte2asciistr[i].enc);
 	    not_reached();
 	}
 	if (i != int_hexval) {
-	    err(207, __func__, "byte2asciistr[0x%02x].enc: <%s> != <\\u%04x> form", i, byte2asciistr[i].enc, i);
+	    err(211, __func__, "byte2asciistr[0x%02x].enc: <%s> != <\\u%04x> form", i, byte2asciistr[i].enc, i);
 	    not_reached();
 	}
     }
@@ -1198,17 +1239,17 @@ chkbyte2asciistr(void)
      */
     for (i=0x80; i <= 0xff; ++i) {
 	if (byte2asciistr[i].len != 1) {
-	    err(208, __func__, "byte2asciistr[0x%02x].enc length: %zu != %d",
+	    err(212, __func__, "byte2asciistr[0x%02x].enc length: %zu != %d",
 			       i, strlen(byte2asciistr[i].enc), 1);
 	    not_reached();
 	}
 	if ((uint8_t)(byte2asciistr[i].enc[0]) != i) {
-	    err(209, __func__, "byte2asciistr[0x%02x].enc[0]: 0x%02x is not 0x%02jx",
+	    err(213, __func__, "byte2asciistr[0x%02x].enc[0]: 0x%02x is not 0x%02jx",
 			       i, (uint8_t)(byte2asciistr[i].enc[0]) & 0xff, (uintmax_t)i);
 	    not_reached();
 	}
 	if ((uint8_t)(byte2asciistr[i].enc[1]) != 0) {
-	    err(210, __func__, "byte2asciistr[0x%02x].enc[1]: 0x%02x is not 0",
+	    err(214, __func__, "byte2asciistr[0x%02x].enc[1]: 0x%02x is not 0",
 			       i, (uint8_t)(byte2asciistr[i].enc[1]) & 0xff);
 	    not_reached();
 	}
@@ -1221,16 +1262,16 @@ chkbyte2asciistr(void)
     memset(str, 0, sizeof(str));    /* clear all bytes in str, including the final '\0' */
     mstr = json_encode(str, 1,  &mlen, false);
     if (mstr == NULL) {
-	err(211, __func__, "json_encode(0x00, 1, *mlen: %zu) == NULL", mlen);
+	err(215, __func__, "json_encode(0x00, 1, *mlen: %zu) == NULL", mlen);
 	not_reached();
     }
     if (mlen != byte2asciistr[0].len) {
-	err(212, __func__, "json_encode(0x00, 1, *mlen: %zu != %zu)",
+	err(216, __func__, "json_encode(0x00, 1, *mlen: %zu != %zu)",
 			   mlen, (byte2asciistr[0].len));
 	not_reached();
     }
     if (strcmp(byte2asciistr[0].enc, mstr) != 0) {
-	err(213, __func__, "json_encode(0x00, 1, *mlen: %zu) != <%s>",
+	err(217, __func__, "json_encode(0x00, 1, *mlen: %zu) != <%s>",
 			   mlen, byte2asciistr[0].enc);
 	not_reached();
     }
@@ -1255,17 +1296,17 @@ chkbyte2asciistr(void)
 	mstr = json_encode_str(str, &mlen, false);
 	/* check encoding result */
 	if (mstr == NULL) {
-	    err(214, __func__, "json_encode_str(0x%02x, *mlen: %zu) == NULL",
+	    err(218, __func__, "json_encode_str(0x%02x, *mlen: %zu) == NULL",
 			       i, mlen);
 	    not_reached();
 	}
 	if (mlen != byte2asciistr[i].len) {
-	    err(215, __func__, "json_encode_str(0x%02x, *mlen %zu != %zu)",
+	    err(219, __func__, "json_encode_str(0x%02x, *mlen %zu != %zu)",
 			       i, mlen, byte2asciistr[i].len);
 	    not_reached();
 	}
 	if (strcmp(byte2asciistr[i].enc, mstr) != 0) {
-	    err(216, __func__, "json_encode_str(0x%02x, *mlen: %zu) != <%s>", i,
+	    err(220, __func__, "json_encode_str(0x%02x, *mlen: %zu) != <%s>", i,
 			       mlen, byte2asciistr[i].enc);
 	    not_reached();
 	}
@@ -1276,20 +1317,20 @@ chkbyte2asciistr(void)
 	 */
 	dbg(DBG_VVVHIGH, "testing json_decode_str(<%s>, false, *mlen)", mstr);
 	/* test json_decode_str() */
-	mstr2 = json_decode_str(mstr, false, &mlen2);
+	mstr2 = json_decode_str(mstr, false, &has_nul, &mlen2);
 	if (mstr2 == NULL) {
-	    err(217, __func__, "json_decode_str(<%s>, false, *mlen2: %zu) == NULL",
-			       mstr, mlen2);
+	    err(221, __func__, "json_decode_str(<%s>, false, *has_nul: %s, *mlen2: %zu) == NULL",
+			       mstr, booltostr(has_nul), mlen2);
 	    not_reached();
 	}
 	if (mlen2 != byte2asciistr[i].decoded_len) {
-	    err(218, __func__, "json_decode_str(<%s>, false, *mlen2 %zu != %zu)",
-			       mstr, mlen2, byte2asciistr[i].decoded_len);
+	    err(222, __func__, "json_decode_str(<%s>, false, *has_nul: %s, *mlen2 %zu != %zu)",
+			       mstr, booltostr(has_nul), mlen2, byte2asciistr[i].decoded_len);
 	    not_reached();
 	}
 	if ((uint8_t)(mstr2[0]) != i) {
-	    err(219, __func__, "json_decode_str(<%s>, false, *mlen2: %zu): 0x%02x != 0x%02x",
-			       mstr, mlen2, (uint8_t)(mstr2[0]) & 0xff, i);
+	    err(223, __func__, "json_decode_str(<%s>, false, *has_nul: %s, *mlen2: %zu): 0x%02x != 0x%02x",
+			       mstr, booltostr(has_nul), mlen2, (uint8_t)(mstr2[0]) & 0xff, i);
 	    not_reached();
 	}
 
@@ -1319,17 +1360,21 @@ chkbyte2asciistr(void)
  *	ptr	    start of memory block to decode
  *	len	    length of block
  *	mlen	    length of decoded bytes to allocate
- *	nul_found   found NUL byte
+ *	has_nul	    found NUL byte (not including any NUL beyond the JSON block of memory)
  *	retlen	    address of where to store allocated length, if retlen != NULL
  *
  * returns:
  *	allocated JSON decoding of a block, or NULL ==> error
  *	NOTE: retlen, if non-NULL, is set to 0 on error
  *
+ * NOTE: If has_nul != NULL, then *has_nul is set according to if a NUL byte was found.
+ *
+ * NOTE: If retlen != NULL, then *retlen is set according the allocated length.
+ *
  * NOTE: this function is used by json_decode().
  */
 static char *
-decode_json_string(char const *ptr, size_t len, size_t mlen, bool *nul_found, size_t *retlen)
+decode_json_string(char const *ptr, size_t len, size_t mlen, bool *has_nul, size_t *retlen)
 {
     size_t alloc_len = 0;   /* allocated size of ret including guard bytes */
     char *ret = NULL;	    /* allocated encoding string or NULL */
@@ -1415,6 +1460,17 @@ decode_json_string(char const *ptr, size_t len, size_t mlen, bool *nul_found, si
 	 * case: JSON decode non \-escape character
 	 */
 	if (c != '\\') {
+
+	    /* paranoia - NUL byte found */
+	    if (c == '\0') {
+		if (has_nul != NULL) {
+		    if (*has_nul == false) {
+			json_dbg(JSON_DBG_VHIGH, __func__, "JSON string has raw embedded NUL byte");
+		    }
+		    *has_nul = true;
+		}
+	    }
+
 	    /* no translation encoding */
 	    *p++ = c;
 
@@ -1498,6 +1554,22 @@ decode_json_string(char const *ptr, size_t len, size_t mlen, bool *nul_found, si
 		 * we check for a second \uxxxx first, in case it is a surrogate pair
 		 */
 		scanned = sscanf(ptr + i + 2, "%4x\\u%4x", &xa, &xb);
+
+		/*
+		 * if a code code is 0 (NUL byte), report if requested via a non-NULL has_nul arg
+		 */
+                if ((scanned == 1 && xa == 0) || (scanned == 2 && (xa == 0 || xb == 0))) {
+                    if (has_nul != NULL) {
+			if (*has_nul == false) {
+			    json_dbg(JSON_DBG_VHIGH, __func__, "JSON string has embedded NUL byte");
+			}
+                        *has_nul = true;
+                    }
+		}
+
+		/*
+		 * check for sscanf error, such as input failure occurs before any conversion occurred
+		 */
 		if (scanned == EOF) {
 		    /* error - clear allocated length and free buffer */
 		    if (retlen != NULL) {
@@ -1510,14 +1582,6 @@ decode_json_string(char const *ptr, size_t len, size_t mlen, bool *nul_found, si
 
 		    warn(__func__, "reached EOF trying to scan for hex bytes");
 		    return NULL;
-
-		/*
-		 * if both code points are 0 (nul byte), report if requested via a non-NULL nul_found arg
-		 */
-                } else if (!xa && !xb) {
-                    if (nul_found != NULL) {
-                        *nul_found = true;
-                    }
 
 		/*
 		 * no possible surrogate pair found so proceed like there was not another \uxxxx
@@ -1652,8 +1716,8 @@ decode_json_string(char const *ptr, size_t len, size_t mlen, bool *nul_found, si
      * return result
      */
 
-    dbg(DBG_VVVHIGH, "returning from decode_json_string(ptr, %zu, %zu, *%zu)",
-		 len, mlen, retlen != NULL ? *retlen : 0);
+    dbg(DBG_VVVHIGH, "returning from decode_json_string(ptr, %zu, %zu, *%s, *%zu)",
+		 len, mlen, (has_nul == NULL ? "NULL" : booltostr(*has_nul)), retlen != NULL ? *retlen : 0 );
     if (retlen != NULL) {
 	*retlen = mlen;
     }
@@ -1669,6 +1733,7 @@ decode_json_string(char const *ptr, size_t len, size_t mlen, bool *nul_found, si
  *	ptr	    start of memory block to decode
  *	len	    length of block to decode in bytes
  *	quote       true ==> require surrounding double quotes ("s)
+ *	has_nul	    found NUL byte (not including any NUL beyond the JSON block of memory)
  *	retlen	    address of where to store allocated length, if retlen != NULL
  *
  *
@@ -1684,9 +1749,13 @@ decode_json_string(char const *ptr, size_t len, size_t mlen, bool *nul_found, si
  *
  * Instead, if one were to pass to this function the string "\\", it would
  * return "\\\\", for example.
+ *
+ * NOTE: If has_nul != NULL, then *has_nul is set according to if a NUL byte was found.
+ *
+ * NOTE: If retlen != NULL, then *retlen is set according the allocated length.
  */
 char *
-json_decode(char const *ptr, size_t len, bool quote, size_t *retlen)
+json_decode(char const *ptr, size_t len, bool quote, bool *has_nul, size_t *retlen)
 {
     char *ret = NULL;	    /* allocated encoding string or NULL */
     size_t mlen = 0;	    /* length of allocated encoded string */
@@ -1698,7 +1767,6 @@ json_decode(char const *ptr, size_t len, bool quote, size_t *retlen)
     int scanned = 0;	    /* for sscanf() */
     size_t i;
     ssize_t bytes = 0;	    /* for utf8len() */
-    bool has_nul = false;   /* for decode function */
 
     /*
      * firewall
@@ -1931,14 +1999,14 @@ json_decode(char const *ptr, size_t len, bool quote, size_t *retlen)
    /*
      * decode JSON string
      */
-    ret = decode_json_string(ptr, (uintmax_t)len, (uintmax_t)mlen, &has_nul, retlen);
+    ret = decode_json_string(ptr, (uintmax_t)len, (uintmax_t)mlen, has_nul, retlen);
 
     /*
      * return result, if not NULL
      */
     if (ret != NULL) {
-	dbg(DBG_VVVHIGH, "returning from json_decode(ptr, %zu, *%zu, %s): %s",
-			 len, mlen, booltostr(quote), ret);
+	dbg(DBG_VVVHIGH, "returning from json_decode(ptr, %zu, *%zu, %s, %s): %s",
+			 len, mlen, (has_nul == NULL ? "NULL" : booltostr(*has_nul)), booltostr(quote), ret);
     } else {
 	dbg(DBG_VVVHIGH, "in json_decode(): decode_json_string(ptr, %zu, *%zu) returned NULL",
 			 len, mlen);
@@ -1959,6 +2027,7 @@ json_decode(char const *ptr, size_t len, bool quote, size_t *retlen)
  * given:
  *	str	    NUL terminated C-style string to decode
  *	quote       assume double quotes surrounding the string
+ *	has_nul	    found NUL byte (not including any NUL beyond the JSON block of memory)
  *	retlen	    address of where to store allocated length, if retlen != NULL
  *
  * returns:
@@ -1972,9 +2041,13 @@ json_decode(char const *ptr, size_t len, bool quote, size_t *retlen)
  *	 a NUL byte inside the block of memory (instead at the very end), this
  *	 function should NOT be used.  In such cases, json_decode() should
  *	 be used instead!
+ *
+ * NOTE: If has_nul != NULL, then *has_nul is set according to if a NUL byte was found.
+ *
+ * NOTE: If retlen != NULL, then *retlen is set according the allocated length.
  */
 char *
-json_decode_str(char const *str, bool quote, size_t *retlen)
+json_decode_str(char const *str, bool quote, bool *has_nul, size_t *retlen)
 {
     void *ret = NULL;	    /* allocated decoding string or NULL */
     size_t len = 0;	    /* length of string to decode */
@@ -2003,7 +2076,7 @@ json_decode_str(char const *str, bool quote, size_t *retlen)
     /*
      * convert to json_decode() call
      */
-    ret = json_decode(str, len, quote, retlen);
+    ret = json_decode(str, len, quote, has_nul, retlen);
     if (ret == NULL) {
         if (retlen != NULL) {
             *retlen = 0;
@@ -2015,8 +2088,6 @@ json_decode_str(char const *str, bool quote, size_t *retlen)
 	    dbg(DBG_VVHIGH, "retlen for <%s> is %zu", str, *retlen);
 	}
     }
-
-
 
     /*
      * return decoded result or NULL
@@ -2051,7 +2122,7 @@ json_parse_string(char const *string, size_t len)
      * firewall
      */
     if (string == NULL) {
-	err(220, __func__, "passed NULL string");
+	err(224, __func__, "passed NULL string");
 	not_reached();
     }
 
@@ -2066,15 +2137,15 @@ json_parse_string(char const *string, size_t len)
     str = json_conv_string(string, len, true);
     /* paranoia - these tests should never result in an error */
     if (str == NULL) {
-        err(221, __func__, "converting JSON string returned NULL: <%s>", string);
+        err(225, __func__, "converting JSON string returned NULL: <%s>", string);
         not_reached();
     } else if (str->type != JTYPE_STRING) {
-        err(222, __func__, "expected JTYPE_STRING, found type: %s", json_item_type_name(str));
+        err(226, __func__, "expected JTYPE_STRING, found type: %s", json_item_type_name(str));
         not_reached();
     }
     item = &(str->item.string);
     if (!VALID_JSON_NODE(item)) {
-	err(223, __func__, "couldn't parse string: <%s>", string);
+	err(227, __func__, "couldn't parse string: <%s>", string);
 	not_reached();
     }
     return str;
@@ -2103,17 +2174,17 @@ json_parse_bool(char const *string)
      * firewall
      */
     if (string == NULL) {
-	err(224, __func__, "passed NULL string");
+	err(228, __func__, "passed NULL string");
 	not_reached();
     }
 
     boolean = json_conv_bool_str(string, NULL);
     /* paranoia - these tests should never result in an error */
     if (boolean == NULL) {
-	err(225, __func__, "converting JSON bool returned NULL: <%s>", string);
+	err(229, __func__, "converting JSON bool returned NULL: <%s>", string);
 	not_reached();
     } else if (boolean->type != JTYPE_BOOL) {
-        err(226, __func__, "expected JTYPE_BOOL, found type: %s", json_item_type_name(boolean));
+        err(230, __func__, "expected JTYPE_BOOL, found type: %s", json_item_type_name(boolean));
         not_reached();
     }
     item = &(boolean->item.boolean);
@@ -2128,18 +2199,18 @@ json_parse_bool(char const *string)
 	 * If it's not we abort as there's a serious mismatch between the
 	 * scanner and the parser.
 	 */
-	err(227, __func__, "called on non-boolean string: <%s>", string);
+	err(231, __func__, "called on non-boolean string: <%s>", string);
 	not_reached();
     } else if (item->as_str == NULL) {
 	/* extra sanity check - make sure the allocated string != NULL */
-	err(228, __func__, "boolean->as_str == NULL");
+	err(232, __func__, "boolean->as_str == NULL");
 	not_reached();
     } else if (strcmp(item->as_str, "true") && strcmp(item->as_str, "false")) {
 	/*
 	 * extra sanity check - make sure the allocated string is "true"
 	 * or "false"
 	 */
-	err(229, __func__, "boolean->as_str neither \"true\" nor \"false\"");
+	err(233, __func__, "boolean->as_str neither \"true\" nor \"false\"");
 	not_reached();
     } else {
 	/*
@@ -2148,16 +2219,16 @@ json_parse_bool(char const *string)
 	 */
 	char const *str = booltostr(item->value);
 	if (str == NULL) {
-	    err(230, __func__, "could not convert boolean->value back to a string");
+	    err(234, __func__, "could not convert boolean->value back to a string");
 	    not_reached();
 	} else if (strcmp(str, item->as_str)) {
-	    err(231, __func__, "boolean->as_str != item->value as a string");
+	    err(235, __func__, "boolean->as_str != item->value as a string");
 	    not_reached();
 	} else if (strtobool(item->as_str) != item->value) {
-	    err(232, __func__, "mismatch between boolean string and converted value");
+	    err(236, __func__, "mismatch between boolean string and converted value");
 	    not_reached();
 	} else if (strtobool(str) != item->value) {
-	    err(233, __func__, "mismatch between converted string value and converted value");
+	    err(237, __func__, "mismatch between converted string value and converted value");
 	    not_reached();
 	}
     }
@@ -2188,7 +2259,7 @@ json_parse_null(char const *string)
      * firewall
      */
     if (string == NULL) {
-	err(234, __func__, "passed NULL string");
+	err(238, __func__, "passed NULL string");
 	not_reached();
     }
 
@@ -2198,16 +2269,16 @@ json_parse_null(char const *string)
     null = json_conv_null_str(string, NULL);
     if (null == NULL) {
 	/* ironically null is NULL and it actually should not be :-) */
-	err(235, __func__, "null is NULL");
+	err(239, __func__, "null is NULL");
 	not_reached();
     } else if (null->type != JTYPE_NULL) {
-        err(236, __func__, "expected JTYPE_NULL, found type: %s", json_item_type_name(null));
+        err(240, __func__, "expected JTYPE_NULL, found type: %s", json_item_type_name(null));
         not_reached();
     }
     item = &(null->item.null);
     if (!VALID_JSON_NODE(item)) {
 	/* why is it an error if we can't convert nothing ? :-) */
-	err(237,__func__, "couldn't convert null: <%s>", string);
+	err(241,__func__, "couldn't convert null: <%s>", string);
 	not_reached();
     }
 
@@ -2237,7 +2308,7 @@ json_parse_number(char const *string)
      * firewall
      */
     if (string == NULL) {
-	err(238, __func__, "passed NULL string");
+	err(242, __func__, "passed NULL string");
 	not_reached();
     }
 
@@ -2247,15 +2318,15 @@ json_parse_number(char const *string)
     number = json_conv_number_str(string, NULL);
     /* paranoia - these tests should never result in an error */
     if (number == NULL) {
-	err(239, __func__, "converting JSON number returned NULL: <%s>", string);
+	err(243, __func__, "converting JSON number returned NULL: <%s>", string);
         not_reached();
     } else if (number->type != JTYPE_NUMBER) {
-        err(240, __func__, "expected JTYPE_NUMBER, found type: %s", json_item_type_name(number));
+        err(244, __func__, "expected JTYPE_NUMBER, found type: %s", json_item_type_name(number));
         not_reached();
     }
     item = &(number->item.number);
     if (!VALID_JSON_NODE(item)) {
-	err(241, __func__, "couldn't convert number string: <%s>", string);
+	err(245, __func__, "couldn't convert number string: <%s>", string);
 	not_reached();
     }
     return number;
@@ -2288,11 +2359,11 @@ json_parse_array(struct json *elements)
      * firewall
      */
     if (elements == NULL) {
-	err(242, __func__, "passed NULL elements value");
+	err(246, __func__, "passed NULL elements value");
 	not_reached();
     }
     if (elements->type != JTYPE_ELEMENTS) {
-	err(243, __func__, "expected type JTYPE_ELEMENTS: found: %s (%d)",
+	err(247, __func__, "expected type JTYPE_ELEMENTS: found: %s (%d)",
 			   json_item_type_name(elements), elements->type);
 	not_reached();
     }
@@ -2306,7 +2377,7 @@ json_parse_array(struct json *elements)
     /* paranoia - these tests should never result in an error */
     item = &(elements->item.array);
     if (!VALID_JSON_NODE(item)) {
-	err(244, __func__, "couldn't convert array");
+	err(248, __func__, "couldn't convert array");
 	not_reached();
     }
     return elements;
@@ -2336,14 +2407,14 @@ json_parse_member(struct json *name, struct json *value)
      * firewall
      */
     if (name == NULL) {
-	err(245, __func__, "passed NULL name value");
+	err(249, __func__, "passed NULL name value");
 	not_reached();
     } else if (value == NULL) {
-	err(246, __func__, "passed NULL value");
+	err(10, __func__, "passed NULL value");
 	not_reached();
     }
     if (name->type != JTYPE_STRING) {
-	err(247, __func__, "expected name->type == JTYPE_STRING: is %s (%d)", json_item_type_name(name), name->type);
+	err(11, __func__, "expected name->type == JTYPE_STRING: is %s (%d)", json_item_type_name(name), name->type);
 	not_reached();
     }
 
@@ -2353,15 +2424,15 @@ json_parse_member(struct json *name, struct json *value)
     member = json_conv_member(name, value);
     /* paranoia - these tests should never result in an error */
     if (member == NULL) {
-	err(248, __func__, "converting JSON member returned NULL");
+	err(12, __func__, "converting JSON member returned NULL");
 	not_reached();
     } else if (member->type != JTYPE_MEMBER) {
-        err(249, __func__, "expected JTYPE_MEMBER, found type: %s", json_item_type_name(member));
+        err(13, __func__, "expected JTYPE_MEMBER, found type: %s", json_item_type_name(member));
         not_reached();
     }
     item = &(member->item.member);
     if (!VALID_JSON_NODE(item)) {
-	err(10, __func__, "couldn't convert member");
+	err(14, __func__, "couldn't convert member");
 	not_reached();
     }
     return member;
@@ -2410,7 +2481,7 @@ json_alloc(enum item_type type)
     errno = 0;			/* pre-clear errno for errp() */
     ret = calloc(1, sizeof(*ret));
     if (ret == NULL) {
-	errp(11, __func__, "calloc #0 error allocating %zu bytes", sizeof(*ret));
+	errp(15, __func__, "calloc #0 error allocating %zu bytes", sizeof(*ret));
 	not_reached();
     }
 
@@ -2468,6 +2539,12 @@ json_alloc(enum item_type type)
 	    item->converted = false;
 	    item->as_str = NULL;
 	    item->str = NULL;
+            item->quote = false;
+            item->same = false;
+            item->slash = false;
+            item->posix_safe = false;
+            item->first_alphanum = false;
+            item->upper = false;
             item->has_nul = false;
 	};
 	break;
@@ -3257,7 +3334,7 @@ json_conv_number(char const *ptr, size_t len)
      */
     ret = json_alloc(JTYPE_NUMBER);
     if (ret == NULL) {
-	errp(12, __func__, "json_alloc(JTYPE_NUMBER) returned NULL");
+	errp(16, __func__, "json_alloc(JTYPE_NUMBER) returned NULL");
 	not_reached();
     }
 
@@ -3331,7 +3408,7 @@ json_conv_number(char const *ptr, size_t len)
     errno = 0;			/* pre-clear errno for errp() */
     item->as_str = calloc(alloc_len, sizeof(*(item->as_str)));
     if (item->as_str == NULL) {
-	errp(13, __func__, "calloc #1 error allocating %zu bytes", alloc_len);
+	errp(17, __func__, "calloc #1 error allocating %zu bytes", alloc_len);
 	not_reached();
     }
     strncpy(item->as_str, ptr, len);
@@ -3498,7 +3575,7 @@ json_conv_number_str(char const *str, size_t *retlen)
      */
     ret = json_conv_number(str, len);
     if (ret == NULL) {
-	err(14, __func__, "json_conv_number() returned NULL");
+	err(18, __func__, "json_conv_number() returned NULL");
 	not_reached();
     }
 
@@ -3543,13 +3620,14 @@ static void
 posix_safe_chk(char const *str, size_t len, bool *slash, bool *posix_safe, bool *first_alphanum, bool *upper)
 {
     bool found_unsafe = false;		/* true ==> found non-ASCII or non-POSIX portable safe plus +/ */
+    bool has_nul = false;		/* true ==> found embedded NUL bytw */
     size_t i;
 
     /*
      * firewall
      */
     if (str == NULL || slash == NULL || posix_safe == NULL || first_alphanum == NULL || upper == NULL) {
-	err(15, __func__, "called with NULL arg(s)");
+	err(19, __func__, "called with NULL arg(s)");
 	not_reached();
     }
 
@@ -3581,6 +3659,14 @@ posix_safe_chk(char const *str, size_t len, bool *slash, bool *posix_safe, bool 
         dbg(DBG_VVVHIGH, "posix_safe_chk(): str[0] is /: 0x%02x", (unsigned int)str[0]);
 
     /*
+     * case: first character is NUL
+     */
+    } else if (str[0] == '\0') {
+	dbg(DBG_VVVHIGH, "posix_safe_chk(): str[0] is NUL");
+	has_nul = true;
+	found_unsafe = true;
+
+    /*
      * case: first character is alphanumeric
      */
     } else if (isalnum((unsigned char)str[0])) {
@@ -3610,52 +3696,70 @@ posix_safe_chk(char const *str, size_t len, bool *slash, bool *posix_safe, bool 
 	 * test character
 	 */
 
-	    /*
-	     * case: / check
-	     */
-	    if (str[i] == '/') {
-		if (*slash == false) {
-		    dbg(DBG_VVVHIGH, "posix_safe_chk(): found first / at str[%zu]: 0x%02x",
-				     i, (unsigned int)str[i]);
-		}
-		*slash = true;
-
-	    /*
-	     * case: character is alphanumeric
-	     */
-	    } else if (isalnum((unsigned char)str[i])) {
-		if (*upper == false && isupper((unsigned char)str[i])) {
-		    dbg(DBG_VVVHIGH, "posix_safe_chk(): found first UPPER CASE at str[%zu]: 0x%02x",
-				     i, (unsigned int)str[i]);
-		    *upper = true;
-		}
-
-	    /*
-	     * case: is not POSIX portable safe plus +
-	     */
-	    } else if (str[i] != '.' && str[i] != '_' && str[i] != '+' && str[i] != '-') {
-		if (found_unsafe == false) {
-		    dbg(DBG_VVVHIGH, "posix_safe_chk(): str[%zu] found first non-POSIX portable safe plus +/: 0x%02x",
-				     i, (unsigned int)str[i]);
-		}
-		found_unsafe = true;
+	/*
+	 * case: / check
+	 */
+	if (str[i] == '/') {
+	    if (*slash == false) {
+		dbg(DBG_VVVHIGH, "posix_safe_chk(): found first / at str[%zu]: 0x%02x",
+				 i, (unsigned int)str[i]);
 	    }
+	    *slash = true;
+
+	/*
+	 * case: NUL check
+	 */
+	} else if (str[i] == '\0') {
+	    if (found_unsafe == false) {
+		dbg(DBG_VVVHIGH, "posix_safe_chk(): non-POSIX NUL found at: str[%zu]", i);
+	    }
+	    has_nul = true;
+	    found_unsafe = true;
+
+	/*
+	 * case: character is alphanumeric
+	 */
+	} else if (isalnum((unsigned char)str[i])) {
+	    if (*upper == false && isupper((unsigned char)str[i])) {
+		dbg(DBG_VVVHIGH, "posix_safe_chk(): found first UPPER CASE at str[%zu]: 0x%02x",
+				 i, (unsigned int)str[i]);
+		*upper = true;
+	    }
+
+	/*
+	 * case: is not POSIX portable safe plus +
+	 */
+	} else if (str[i] != '.' && str[i] != '_' && str[i] != '+' && str[i] != '-') {
+	    if (found_unsafe == false) {
+		dbg(DBG_VVVHIGH, "posix_safe_chk(): str[%zu] found first non-POSIX portable safe plus +/: 0x%02x",
+				 i, (unsigned int)str[i]);
+	    }
+	    found_unsafe = true;
+	}
     }
 
     /*
      * report non-POSIX portable safe plus + maybe /
      */
-    if (found_unsafe == false) {
-	*posix_safe = true;
-	dbg(DBG_VVHIGH, "posix_safe_chk(\"%s\", \"%s\", \"%s\", \"%s\", \"%s\"): string is NOT POSIX portable safe plus +/",
-		str, booltostr(slash), booltostr(posix_safe), booltostr(first_alphanum), booltostr(upper));
+    if (found_unsafe == true) {
+	if (has_nul) {
+	    dbg(DBG_VVHIGH, "posix_safe_chk(__invalid_string__, %zu, \"%s\", \"%s\", \"%s\", \"%s\"): "
+			    "string with embedded NUL is NOT POSIX portable safe plus +/",
+		    len, booltostr(slash), booltostr(posix_safe), booltostr(first_alphanum), booltostr(upper));
+	} else {
+	    dbg(DBG_VVHIGH, "posix_safe_chk(\"%s\", %zu, \"%s\", \"%s\", \"%s\", \"%s\"): "
+			    "string is NOT POSIX portable safe plus +/",
+		    str, len, booltostr(slash), booltostr(posix_safe), booltostr(first_alphanum), booltostr(upper));
+	}
 
     /*
      * report POSIX portable safe plus + safe with maybe /
      */
     } else {
-	dbg(DBG_VVHIGH, "posix_safe_chk(\"%s\", \"%s\", \"%s\", \"%s\", \"%s\"): string is POSIX portable safe plus +/: \"%s\"",
-		str, booltostr(slash), booltostr(posix_safe), booltostr(first_alphanum), booltostr(upper), str);
+	*posix_safe = true;
+	dbg(DBG_VVHIGH, "posix_safe_chk(\"%s\", %zu, \"%s\", \"%s\", \"%s\", \"%s\"): "
+		        "string is POSIX portable safe plus +/: \"%s\"",
+		str, len, booltostr(slash), booltostr(posix_safe), booltostr(first_alphanum), booltostr(upper), str);
     }
     return;
 }
@@ -3697,7 +3801,7 @@ json_conv_string(char const *ptr, size_t len, bool quote)
      */
     ret = json_alloc(JTYPE_STRING);
     if (ret == NULL) {
-	errp(16, __func__, "json_alloc(JTYPE_STRING) returned NULL");
+	errp(20, __func__, "json_alloc(JTYPE_STRING) returned NULL");
 	not_reached();
     }
 
@@ -3715,6 +3819,7 @@ json_conv_string(char const *ptr, size_t len, bool quote)
     item->posix_safe = false;
     item->first_alphanum = false;
     item->upper = false;
+    item->has_nul = false;
 
     /*
      * firewall
@@ -3765,7 +3870,7 @@ json_conv_string(char const *ptr, size_t len, bool quote)
     errno = 0;			/* pre-clear errno for errp() */
     item->as_str = calloc(alloc_len, sizeof(*(item->as_str)));
     if (item->as_str == NULL) {
-	errp(17, __func__, "calloc #1 error allocating %zu bytes", alloc_len);
+	errp(21, __func__, "calloc #1 error allocating %zu bytes", alloc_len);
 	not_reached();
     }
     strncpy(item->as_str, ptr, len);
@@ -3776,7 +3881,7 @@ json_conv_string(char const *ptr, size_t len, bool quote)
      * decode the JSON encoded string
      */
     /* decode the entire string */
-    item->str = json_decode(item->as_str, len, quote, &(item->str_len));
+    item->str = json_decode(item->as_str, len, quote, &(item->has_nul), &(item->str_len));
     if (item->str == NULL) {
 	warn(__func__, "quote === %s: JSON string decode failed for: <%s>",
 		       booltostr(quote), item->as_str);
@@ -3850,7 +3955,7 @@ json_conv_string_str(char const *str, size_t *retlen, bool quote)
      */
     ret = json_conv_string(str, len, quote);
     if (ret == NULL) {
-	err(18, __func__, "json_conv_string() returned NULL");
+	err(22, __func__, "json_conv_string() returned NULL");
 	not_reached();
     }
 
@@ -3898,7 +4003,7 @@ json_conv_bool(char const *ptr, size_t len)
      */
     ret = json_alloc(JTYPE_BOOL);
     if (ret == NULL) {
-	errp(19, __func__, "json_alloc(JTYPE_BOOL) returned NULL");
+	errp(23, __func__, "json_alloc(JTYPE_BOOL) returned NULL");
 	not_reached();
     }
 
@@ -3937,7 +4042,7 @@ json_conv_bool(char const *ptr, size_t len)
     errno = 0;			/* pre-clear errno for errp() */
     item->as_str = calloc(alloc_len, sizeof(*(item->as_str)));
     if (item->as_str == NULL) {
-	errp(20, __func__, "calloc #1 error allocating %zu bytes", alloc_len);
+	errp(24, __func__, "calloc #1 error allocating %zu bytes", alloc_len);
 	not_reached();
     }
     memcpy(item->as_str, ptr, len);
@@ -4011,7 +4116,7 @@ json_conv_bool_str(char const *str, size_t *retlen)
      */
     ret = json_conv_bool(str, len);
     if (ret == NULL) {
-	err(21, __func__, "json_conv_bool(%s, %zd) returned NULL", str, len);
+	err(25, __func__, "json_conv_bool(%s, %zd) returned NULL", str, len);
 	not_reached();
     }
 
@@ -4058,7 +4163,7 @@ json_conv_null(char const *ptr, size_t len)
      */
     ret = json_alloc(JTYPE_NULL);
     if (ret == NULL) {
-	errp(22, __func__, "json_alloc(JTYPE_NULL) returned NULL");
+	errp(26, __func__, "json_alloc(JTYPE_NULL) returned NULL");
 	not_reached();
     }
 
@@ -4097,7 +4202,7 @@ json_conv_null(char const *ptr, size_t len)
     errno = 0;			/* pre-clear errno for errp() */
     item->as_str = calloc(alloc_len, sizeof(*(item->as_str)));
     if (item->as_str == NULL) {
-	errp(23, __func__, "calloc #1 error allocating %zu bytes", alloc_len);
+	errp(27, __func__, "calloc #1 error allocating %zu bytes", alloc_len);
 	not_reached();
     }
     memcpy(item->as_str, ptr, len);
@@ -4167,7 +4272,7 @@ json_conv_null_str(char const *str, size_t *retlen)
      */
     ret = json_conv_null(str, len);
     if (ret == NULL) {
-	err(24, __func__, "json_conv_null() returned NULL");
+	err(28, __func__, "json_conv_null() returned NULL");
 	not_reached();
     }
 
@@ -4227,7 +4332,7 @@ json_conv_member(struct json *name, struct json *value)
      */
     ret = json_alloc(JTYPE_MEMBER);
     if (ret == NULL) {
-	errp(25, __func__, "json_alloc(JTYPE_MEMBER) returned NULL");
+	errp(29, __func__, "json_alloc(JTYPE_MEMBER) returned NULL");
 	not_reached();
     }
 
@@ -4300,13 +4405,13 @@ json_conv_member(struct json *name, struct json *value)
     item->name_as_str = item2->as_str;
     /* paranoia */
     if (item->name_as_str == NULL) {
-	err(26, __func__, "item->name_as_str is NULL");
+	err(30, __func__, "item->name_as_str is NULL");
 	not_reached();
     }
     item->name_str = item2->str;
     /* paranoia */
     if (item->name_str == NULL) {
-	err(27, __func__, "item->name_str is NULL");
+	err(31, __func__, "item->name_str is NULL");
 	not_reached();
     }
     item->name_as_str_len = item2->as_str_len;
@@ -4348,7 +4453,7 @@ json_create_object(void)
      */
     ret = json_alloc(JTYPE_OBJECT);
     if (ret == NULL) {
-	errp(28, __func__, "json_alloc(JTYPE_OBJECT) returned NULL");
+	errp(32, __func__, "json_alloc(JTYPE_OBJECT) returned NULL");
 	not_reached();
     }
 
@@ -4367,7 +4472,7 @@ json_create_object(void)
      */
     item->s = dyn_array_create(sizeof (struct json *), JSON_CHUNK, JSON_CHUNK, true);
     if (item->s == NULL) {
-	errp(29, __func__, "dyn_array_create() returned NULL");
+	errp(33, __func__, "dyn_array_create() returned NULL");
 	not_reached();
     }
 
@@ -4421,20 +4526,20 @@ json_object_add_member(struct json *node, struct json *member)
      * firewall
      */
     if (node == NULL) {
-	err(30, __func__, "node is NULL");
+	err(34, __func__, "node is NULL");
 	not_reached();
     }
     if (member == NULL) {
-	err(31, __func__, "member is NULL");
+	err(35, __func__, "member is NULL");
 	not_reached();
     }
     if (node->type != JTYPE_OBJECT) {
-	err(32, __func__, "object node type expected to be JTYPE_OBJECT: %d found type: %d",
+	err(36, __func__, "object node type expected to be JTYPE_OBJECT: %d found type: %d",
 		           JTYPE_OBJECT, node->type);
 	not_reached();
     }
     if (member->type != JTYPE_MEMBER) {
-	err(33, __func__, "object member type expected to be JTYPE_MEMBER: %d found type: %d",
+	err(37, __func__, "object member type expected to be JTYPE_MEMBER: %d found type: %d",
 		           JTYPE_MEMBER, node->type);
 	not_reached();
     }
@@ -4444,7 +4549,7 @@ json_object_add_member(struct json *node, struct json *member)
      */
     item = &(node->item.object);
     if (item->s == NULL) {
-	err(34, __func__, "item->s is NULL");
+	err(38, __func__, "item->s is NULL");
 	not_reached();
     }
 
@@ -4501,7 +4606,7 @@ json_create_elements(void)
      */
     ret = json_alloc(JTYPE_ELEMENTS);
     if (ret == NULL) {
-	errp(35, __func__, "json_alloc(JTYPE_ELEMENTS) returned NULL");
+	errp(39, __func__, "json_alloc(JTYPE_ELEMENTS) returned NULL");
 	not_reached();
     }
 
@@ -4520,7 +4625,7 @@ json_create_elements(void)
      */
     item->s = dyn_array_create(sizeof (struct json *), JSON_CHUNK, JSON_CHUNK, true);
     if (item->s == NULL) {
-	errp(36, __func__, "dyn_array_create() returned NULL");
+	errp(40, __func__, "dyn_array_create() returned NULL");
 	not_reached();
     }
 
@@ -4572,15 +4677,15 @@ json_elements_add_value(struct json *node, struct json *value)
      * firewall
      */
     if (node == NULL) {
-	err(37, __func__, "node is NULL");
+	err(41, __func__, "node is NULL");
 	not_reached();
     }
     if (value == NULL) {
-	err(38, __func__, "value is NULL");
+	err(42, __func__, "value is NULL");
 	not_reached();
     }
     if (node->type != JTYPE_ELEMENTS) {
-	err(39, __func__, "node type expected to be JTYPE_ELEMENTS: %d found type: %d",
+	err(43, __func__, "node type expected to be JTYPE_ELEMENTS: %d found type: %d",
 			   JTYPE_ELEMENTS, node->type);
 	not_reached();
     }
@@ -4596,11 +4701,11 @@ json_elements_add_value(struct json *node, struct json *value)
 	json_dbg(JSON_DBG_VHIGH, __func__, "JSON item type: %s", json_item_type_name(value));
 	break;
     case JTYPE_ELEMENTS:
-	err(40, __func__, "JSON type %s (type: %d) is invalid here",
+	err(44, __func__, "JSON type %s (type: %d) is invalid here",
 		json_item_type_name(node), JTYPE_ELEMENTS);
 	not_reached();
     default:
-	err(41, __func__, "expected JSON item, array, string, number, boolean or null, found type: %d",
+	err(45, __func__, "expected JSON item, array, string, number, boolean or null, found type: %d",
 			   value->type);
 	not_reached();
     }
@@ -4610,7 +4715,7 @@ json_elements_add_value(struct json *node, struct json *value)
      */
     item = &(node->item.elements);
     if (item->s == NULL) {
-	err(42, __func__, "item->s is NULL");
+	err(46, __func__, "item->s is NULL");
 	not_reached();
     }
 
@@ -4666,7 +4771,7 @@ json_create_array(void)
      */
     ret = json_alloc(JTYPE_ARRAY);
     if (ret == NULL) {
-	errp(43, __func__, "json_alloc(JTYPE_ARRAY) returned NULL");
+	errp(47, __func__, "json_alloc(JTYPE_ARRAY) returned NULL");
 	not_reached();
     }
 
@@ -4685,7 +4790,7 @@ json_create_array(void)
      */
     item->s = dyn_array_create(sizeof (struct json *), JSON_CHUNK, JSON_CHUNK, true);
     if (item->s == NULL) {
-	errp(44, __func__, "dyn_array_create() returned NULL");
+	errp(48, __func__, "dyn_array_create() returned NULL");
 	not_reached();
     }
 

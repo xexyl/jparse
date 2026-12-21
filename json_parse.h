@@ -279,7 +279,6 @@ struct json_string
     size_t str_len;		/* length of str, not including final NUL */
 
     bool quote;			/* The original JSON string included surrounding '"'s */
-    bool has_nul;               /* has a \u0000 */
 
     bool same;			/* true => as_str same as str, JSON decoding not required */
 
@@ -287,6 +286,7 @@ struct json_string
     bool posix_safe;		/* true ==> all chars are POSIX portable safe plus + and maybe / after decoding */
     bool first_alphanum;	/* true ==> first char is alphanumeric after decoding */
     bool upper;			/* true ==> UPPER case chars found after decoding */
+    bool has_nul;               /* true ==> has embedded NUL (\u0000) - NUL byte beyond JSON string not included */
 };
 
 
@@ -532,8 +532,8 @@ extern char *json_encode(char const *ptr, size_t len, size_t *retlen, bool skip_
 extern char *json_encode_str(char const *str, size_t *retlen, bool skip_quote);
 extern void chkbyte2asciistr(void);
 extern void jdecencchk(int entertainment);
-extern char *json_decode(char const *ptr, size_t len, bool quote, size_t *retlen);
-extern char *json_decode_str(char const *str, bool quote, size_t *retlen);
+extern char *json_decode(char const *ptr, size_t len, bool quote, bool *has_nul, size_t *retlen);
+extern char *json_decode_str(char const *str, bool quote, bool *has_nul, size_t *retlen);
 extern struct json *json_parse_string(char const *string, size_t len);
 extern struct json *json_parse_bool(char const *string);
 extern struct json *json_parse_null(char const *string);

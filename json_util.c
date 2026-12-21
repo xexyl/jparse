@@ -1654,7 +1654,7 @@ fprstring(FILE *stream, struct json_string *item)
          * https://github.com/xexyl/jparse/blob/master/jparse_library_README.md
          * for how to parse the string.
          */
-        fprint(stream, "\tlen{%s%s%s%s%s%s%s%s%s}: %zu\tvalue:\t",
+        fprint(stream, "\tlen{%s%s%s%s%s%s%s%s%s%s}: %zu\tvalue:\t",
                         PARSED_JSON_NODE(item)?"p":"",
                         CONVERTED_PARSED_JSON_NODE(item)?",":":",
                         CONVERTED_PARSED_JSON_NODE(item)?"c:":"",
@@ -1664,6 +1664,7 @@ fprstring(FILE *stream, struct json_string *item)
                         item->posix_safe ? "P" : "",
                         item->first_alphanum ? "a" : "",
                         item->upper ? "U" : "",
+                        item->has_nul ? "0" : "",
                         item->str_len);
         (void) fprint_line_buf(stream, item->str, item->str_len, '"', '"');
 
@@ -2687,7 +2688,7 @@ json_str_has_nul(struct json *node)
     struct json_string *item = NULL;
 
     if (node == NULL) {
-        err(50, __func__, "node is NULL");
+        err(160, __func__, "node is NULL");
         not_reached();
     }
     if (node->type != JTYPE_STRING) {
@@ -3009,7 +3010,7 @@ json_util_parse_match_types(char *optarg)
     errno = 0; /* pre-clear errno for errp() */
     dup = strdup(optarg);
     if (dup == NULL) {
-	errp(160, __func__, "strdup(%s) failed", optarg);
+	errp(161, __func__, "strdup(%s) failed", optarg);
 	not_reached();
     }
 

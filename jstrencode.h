@@ -101,7 +101,7 @@
 /*
  * official jstrencode version
  */
-#define JSTRENCODE_VERSION "2.2.3 2025-06-26"	/* format: major.minor YYYY-MM-DD */
+#define JSTRENCODE_VERSION "2.2.4 2026-12-20"	/* format: major.minor YYYY-MM-DD */
 
 /*
  * jstrencode tool basename
