@@ -107,7 +107,8 @@ utf8len(const char *str, int32_t surrogate)
 	/*
 	 * extra sanity check
 	 */
-	if (!isxdigit((unsigned char)xa) || !isxdigit((unsigned char)xb) || !isxdigit((unsigned char)xc) || !isxdigit((unsigned char)xd)) {
+	if (!isxdigit((unsigned char)xa) || !isxdigit((unsigned char)xb) ||
+	    !isxdigit((unsigned char)xc) || !isxdigit((unsigned char)xd)) {
 	    warn(__func__, "sscanf() found \\uxxxx but not all values are hex digits!");
 	    len = -1;
 
@@ -275,7 +276,7 @@ codepoint_to_unicode(char *output, unsigned int codepoint)
      * firewall
      */
     if (output == NULL) {
-	err(10, __func__, "output is NULL");
+	err(11, __func__, "output is NULL");
 	not_reached();
     }
 
@@ -335,7 +336,7 @@ uint32_t utf8_to_codepoint(const char *str)
      * firewall
      */
     if (str == NULL || *str == '\0') {
-        err(55, __func__, "str is NULL or empty");
+        err(12, __func__, "str is NULL or empty");
         not_reached();
     }
 
