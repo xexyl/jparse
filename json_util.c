@@ -2673,7 +2673,7 @@ vjson_tree_walk(struct json *node, unsigned int max_depth, unsigned int depth, b
 }
 
 /*
- * json_str_has_null - locate embedded NUL in string
+ * json_str_has_nul - locate embedded NUL in string
  *
  * given:
  *      node    - pointer to struct json (which if a json string is checked for
