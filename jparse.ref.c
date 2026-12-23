@@ -92,7 +92,7 @@
 #define FLEX_SCANNER
 #define YY_FLEX_MAJOR_VERSION 2
 #define YY_FLEX_MINOR_VERSION 7
-#define YY_FLEX_SUBMINOR_VERSION 23
+#define YY_FLEX_SUBMINOR_VERSION 25
 #if YY_FLEX_SUBMINOR_VERSION > 0
 #define FLEX_BETA
 #endif
@@ -1958,26 +1958,39 @@ static int yy_get_next_buffer (yyscan_t yyscanner)
 			int yy_c_buf_p_offset =
 				(int) (yyg->yy_c_buf_p - b->yy_ch_buf);
 
-			if ( b->yy_is_our_buffer ) {
-				int new_size = b->yy_buf_size * 2;
+			int new_size;
+			char *new_buf;
 
-				if ( new_size <= 0 ) {
-					b->yy_buf_size += b->yy_buf_size / 8;
-				} else {
-					b->yy_buf_size *= 2;
-				}
-				b->yy_ch_buf = (char *)
-					/* Include room in for 2 EOB chars. */
-					yyrealloc( (void *) b->yy_ch_buf,
-							 (yy_size_t) (b->yy_buf_size + 2) , yyscanner );
-			} else {
-				/* Can't grow it, we don't own it. */
-				b->yy_ch_buf = NULL;
-			}
-			if ( ! b->yy_ch_buf ) {
+			/* Can't grow it: we don't own it, or it is already
+			 * as large as a buffer can be. The buffer is left
+			 * as it is, so that it can still be freed.
+			 */
+			if ( ! b->yy_is_our_buffer || b->yy_buf_size >= INT_MAX - 2 ) {
 				YY_FATAL_ERROR(
 				"fatal error - scanner input buffer overflow" );
 			}
+			/* Double the buffer, or take the rest of the largest
+			 * size yy_ch_buf can be asked for, so that no size is
+			 * computed that an int cannot hold. A buffer made
+			 * from an empty string holds nothing, and doubling
+			 * that would not grow it.
+			 */
+			if ( b->yy_buf_size < 1 ) {
+				new_size = 1;
+			} else if ( b->yy_buf_size <= (INT_MAX - 2) / 2 ) {
+				new_size = b->yy_buf_size * 2;
+			} else {
+				new_size = INT_MAX - 2;
+			}
+			/* Include room for 2 EOB chars. */
+			new_buf = (char *) yyrealloc((void *) b->yy_ch_buf,
+				(yy_size_t) (new_size + 2) , yyscanner);
+			if ( new_buf == NULL ) {
+				YY_FATAL_ERROR(
+				"fatal error - scanner input buffer overflow" );
+			}
+			b->yy_ch_buf = new_buf;
+			b->yy_buf_size = new_size;
 			yyg->yy_c_buf_p = &b->yy_ch_buf[yy_c_buf_p_offset];
 
 			num_to_read = YY_CURRENT_BUFFER_LVALUE->yy_buf_size -
@@ -2009,12 +2022,19 @@ static int yy_get_next_buffer (yyscan_t yyscanner)
 	}
 	if ((yyg->yy_n_chars + number_to_move) > YY_CURRENT_BUFFER_LVALUE->yy_buf_size) {
 		/* Extend the array by 50%, plus the number we really need. */
-		int new_size = yyg->yy_n_chars + number_to_move + (yyg->yy_n_chars >> 1) + 2;
-		YY_CURRENT_BUFFER_LVALUE->yy_ch_buf = (char *) yyrealloc(
-			(void *) YY_CURRENT_BUFFER_LVALUE->yy_ch_buf, (yy_size_t) new_size , yyscanner );
-		if ( ! YY_CURRENT_BUFFER_LVALUE->yy_ch_buf ) {
+		yy_size_t new_size = (yy_size_t) yyg->yy_n_chars + (yy_size_t) number_to_move +
+			(yy_size_t) (yyg->yy_n_chars >> 1) + 2;
+		char *new_buf;
+
+		if ( new_size > (yy_size_t) INT_MAX ) {
+			YY_FATAL_ERROR( "input buffer overflow in yy_get_next_buffer()" );
+		}
+		new_buf = (char *) yyrealloc(
+			(void *) YY_CURRENT_BUFFER_LVALUE->yy_ch_buf, new_size , yyscanner );
+		if ( ! new_buf ) {
 			YY_FATAL_ERROR( "out of dynamic memory in yy_get_next_buffer()" );
 		}
+		YY_CURRENT_BUFFER_LVALUE->yy_ch_buf = new_buf;
 		/* "- 2" to take care of EOB's */
 		YY_CURRENT_BUFFER_LVALUE->yy_buf_size = (int) (new_size - 2);
 	}
@@ -2368,6 +2388,12 @@ yybuffer yy_create_buffer  (FILE * file, int  size , yyscan_t yyscanner)
 {
 	yybuffer b;
 
+	/* A buffer holds at least one character, and yy_ch_buf is two
+	 * longer than it, so refuse a size that cannot be one.
+	 */
+	if ( size < 1 || size > INT_MAX - 2 ) {
+		YY_FATAL_ERROR( "bad buffer size in yy_create_buffer()" );
+	}
 	b = (yybuffer) yyalloc( sizeof( *b ) , yyscanner );
 	if (  b == NULL ) {
 		YY_FATAL_ERROR( "out of dynamic memory in yy_create_buffer()" );
@@ -2570,15 +2596,17 @@ static void yyensure_buffer_stack (yyscan_t yyscanner)
 	if (yyg->yy_buffer_stack_top >= (yyg->yy_buffer_stack_max) - 1) {
 		/* Increase the buffer to prepare for a possible push. */
 		yy_size_t grow_size = 8 /* arbitrary grow size */;
+		yybuffer *new_stack;
 
 		num_to_alloc = yyg->yy_buffer_stack_max + grow_size;
-		yyg->yy_buffer_stack = (yybuffer *) yyrealloc
+		new_stack = (yybuffer *) yyrealloc
 								(yyg->yy_buffer_stack,
 								num_to_alloc * sizeof(yybuffer)
 								, yyscanner);
-		if (yyg->yy_buffer_stack == NULL) {
+		if (new_stack == NULL) {
 			YY_FATAL_ERROR( "out of dynamic memory in yyensure_buffer_stack()" );
 		}
+		yyg->yy_buffer_stack = new_stack;
 		/* zero only the new slots.*/
 		memset(yyg->yy_buffer_stack + yyg->yy_buffer_stack_max, 0, grow_size * sizeof(yybuffer));
 		yyg->yy_buffer_stack_max = num_to_alloc;
