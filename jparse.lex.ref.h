@@ -884,7 +884,7 @@ extern int yylex \
 #undef jparse_IN_HEADER
 #endif /* jparse_HEADER_H */
 
-#line 357 "./jparse.l"
+#line 362 "./jparse.l"
 
 
 #line 837 "jparse.lex.h"

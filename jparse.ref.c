@@ -761,8 +761,8 @@ typedef int yy_state_type;
 /* START of Flex-generated definitions */
 #define YY_NUM_RULES 15
 #define YY_END_OF_BUFFER 16
-#define YY_JAMBASE 90
-#define YY_JAMSTATE 47
+#define YY_JAMBASE 86
+#define YY_JAMSTATE 46
 #define YY_NUL_EC 5
 #define YY_OFFSET_TYPE flex_int16_t
 /* END of Flex-generated definitions */
@@ -811,11 +811,11 @@ struct yy_trans_info
 
 /* %% [2.0] data tables for the DFA are inserted here */
 
-/* footprint: 6429 bytes */
-/* tblend: 118 */
+/* footprint: 6253 bytes */
+/* tblend: 114 */
 /* numecs: 28 */
 /* num_rules: 15 */
-/* lastdfa: 46 */
+/* lastdfa: 45 */
 
 /* m4 controls begin */
 /* M4_MODE_HAS_BACKING_UP */
@@ -826,12 +826,12 @@ struct yy_trans_info
 static const flex_int16_t yy_rule_can_match_eol[16] = { 0,
 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, };
 
-static const flex_int16_t yy_accept[48] = { 0,
+static const flex_int16_t yy_accept[47] = { 0,
         0,    0,   16,   14,    1,    2,   14,   13,   14,    4,
         4,   12,   10,   11,   14,   14,   14,    8,    9,    1,
         2,    0,    3,    0,    4,    4,    0,    0,    4,    0,
-        0,    0,    3,    4,    0,    4,    0,    0,    0,    0,
-        0,    5,    6,    0,    4,    7,    0
+        0,    0,    4,    0,    4,    0,    0,    0,    0,    0,
+        5,    6,    0,    4,    7,    0
 };
 
 /* Character equivalence-class mapping */
@@ -873,52 +873,52 @@ static const YY_CHAR yy_meta[29] = { 0,
         2,    2,    2,    2,    2,    2,    2,    2
 };
 
-static const flex_int16_t yy_base[49] = { 0,
-        0,    0,   89,   90,   27,   85,   24,   90,   21,   24,
-       34,   90,   90,   90,   69,   60,   62,   90,   90,   33,
-       81,   33,   90,   35,   40,    0,   44,   51,    0,   62,
-       55,   48,   36,   53,   57,   59,   42,   40,   38,   66,
-       28,   90,   90,   68,   70,   90,   90,   34
+static const flex_int16_t yy_base[48] = { 0,
+        0,    0,   85,   86,   27,   81,   24,   86,   21,   24,
+       34,   86,   86,   86,   65,   56,   58,   86,   86,   33,
+       77,   33,   86,    0,   37,    0,   30,   43,    0,   58,
+       57,   51,   46,   50,   52,   52,   48,   48,   59,   40,
+       86,   86,   61,   63,   86,   86,   34
 };
 
-static const flex_int16_t yy_def[49] = { 0,
-       47,    1,   47,   47,   47,   47,   48,   47,   47,   47,
-       47,   47,   47,   47,   47,   47,   47,   47,   47,   47,
-       47,   48,   47,   48,   47,   11,   47,   47,   11,   47,
-       47,   47,   48,   47,   47,   47,   47,   47,   47,   47,
-       47,   47,   47,   47,   47,   47,    0,   47
+static const flex_int16_t yy_def[48] = { 0,
+       46,    1,   46,   46,   46,   46,   47,   46,   46,   46,
+       46,   46,   46,   46,   46,   46,   46,   46,   46,   46,
+       46,   47,   46,   47,   46,   11,   46,   46,   11,   46,
+       46,   46,   46,   46,   46,   46,   46,   46,   46,   46,
+       46,   46,   46,   46,   46,    0,   46
 };
 
-static const flex_int16_t yy_nxt[119] = { 0,
+static const flex_int16_t yy_nxt[115] = { 0,
         4,    5,    6,    5,    4,    7,    4,    8,    9,    4,
        10,   11,   12,    4,   13,    4,   14,    4,    4,   15,
         4,   16,    4,    4,   17,    4,   18,   19,   20,   23,
        20,   25,   26,   27,   20,   22,   20,   28,   23,   24,
-       33,   23,   28,   27,   29,   29,   46,   28,   24,   27,
-       24,   24,   28,   28,   34,   34,   43,   35,   28,   35,
-       42,   36,   36,   34,   34,   41,   40,   36,   36,   36,
-       36,   40,   44,   39,   44,   38,   45,   45,   45,   45,
-       45,   45,   37,   21,   32,   31,   30,   21,   47,    3,
-       47,   47,   47,   47,   47,   47,   47,   47,   47,   47,
+       33,   33,   28,   27,   29,   29,   27,   28,   24,   34,
+       28,   34,   28,   35,   35,   28,   33,   33,   45,   39,
+       35,   35,   35,   35,   39,   43,   42,   43,   41,   44,
+       44,   44,   44,   44,   44,   40,   38,   37,   36,   21,
+       32,   31,   30,   21,   46,    3,   46,   46,   46,   46,
+       46,   46,   46,   46,   46,   46,   46,   46,   46,   46,
 
-       47,   47,   47,   47,   47,   47,   47,   47,   47,   47,
-       47,   47,   47,   47,   47,   47,   47,   47
+       46,   46,   46,   46,   46,   46,   46,   46,   46,   46,
+       46,   46,   46,   46
 };
 
-static const flex_int16_t yy_chk[119] = { 0,
+static const flex_int16_t yy_chk[115] = { 0,
         1,    1,    1,    1,    1,    1,    1,    1,    1,    1,
         1,    1,    1,    1,    1,    1,    1,    1,    1,    1,
         1,    1,    1,    1,    1,    1,    1,    1,    5,    7,
-        5,    9,    9,   10,   20,   48,   20,   10,   22,    7,
-       24,   33,   10,   11,   11,   11,   41,   11,   22,   25,
-       24,   33,   11,   25,   27,   27,   39,   28,   25,   28,
-       38,   28,   28,   34,   34,   37,   34,   35,   35,   36,
-       36,   34,   40,   32,   40,   31,   40,   40,   44,   44,
-       45,   45,   30,   21,   17,   16,   15,    6,    3,   47,
-       47,   47,   47,   47,   47,   47,   47,   47,   47,   47,
+        5,    9,    9,   10,   20,   47,   20,   10,   22,    7,
+       27,   27,   10,   11,   11,   11,   25,   11,   22,   28,
+       25,   28,   11,   28,   28,   25,   33,   33,   40,   33,
+       34,   34,   35,   35,   33,   39,   38,   39,   37,   39,
+       39,   43,   43,   44,   44,   36,   32,   31,   30,   21,
+       17,   16,   15,    6,    3,   46,   46,   46,   46,   46,
+       46,   46,   46,   46,   46,   46,   46,   46,   46,   46,
 
-       47,   47,   47,   47,   47,   47,   47,   47,   47,   47,
-       47,   47,   47,   47,   47,   47,   47,   47
+       46,   46,   46,   46,   46,   46,   46,   46,   46,   46,
+       46,   46,   46,   46
 };
 
 /* The intent behind this definition is that it'll catch
@@ -1068,7 +1068,12 @@ static YY_BUFFER_STATE bs;
  *
  * ...and this is the current one:
  *
- * JSON_STRING	        \"([^"\x01-\x1f]|\\\")*\"
+ * JSON_STRING	        \"([^"\\\x01-\x1f]|\\[^\x01-\x1f])*\"
+ *
+ * NOTE: a backslash must only match together with the character that it escapes.
+ * If it could match by itself then the closing '"' of a string that ends in an
+ * escaped backslash, such as "foo\\", could be taken for an escaped '"' and the
+ * token would run on into the next string.
  */
 /*
  * JSON_INTEGER         -?([1-9][0-9]*|0)
@@ -1110,7 +1115,7 @@ static YY_BUFFER_STATE bs;
  * JSON_COMMA		","
  */
 /* Actions. */
-#line 1060 "jparse.c"
+#line 1065 "jparse.c"
 
 #define INITIAL 0
 
@@ -1432,9 +1437,9 @@ YY_DECL {
 	/* open scope of user declarationns */
 	{
 /* %% [4.0] user's declarations go here */
-#line 214 "./jparse.l"
+#line 219 "./jparse.l"
 
-#line 1384 "jparse.c"
+#line 1389 "jparse.c"
 
 		while ( /*CONSTCOND*/1 ) {		/* loops until end-of-file is reached */
 
@@ -1543,7 +1548,7 @@ YY_DECL {
 	case 1:
 YY_RULE_SETUP
 
-#line 215 "./jparse.l"
+#line 220 "./jparse.l"
 {
 			    /*
 			     * Whitespace excluding newlines
@@ -1564,13 +1569,13 @@ YY_RULE_SETUP
 			    (void) json_dbg(JSON_DBG_VVHIGH, __func__, "\nignoring %d whitespace%s\n",
 							     (int)yyleng, yyleng==1?"":"s");
 			}
-#line 1514 "jparse.c"
+#line 1519 "jparse.c"
 	YY_BREAK
 	case 2:
 /* rule 2 can match eol */
 YY_RULE_SETUP
 
-#line 236 "./jparse.l"
+#line 241 "./jparse.l"
 {
                             /*
                              * on newline (JSON_NL) we need to reset the column
@@ -1578,60 +1583,60 @@ YY_RULE_SETUP
                              */
 			    yycolumn = 1;
 			}
-#line 1528 "jparse.c"
+#line 1533 "jparse.c"
 	YY_BREAK
 	case 3:
 YY_RULE_SETUP
 
-#line 244 "./jparse.l"
+#line 249 "./jparse.l"
 {
 			    /*
                              * string (JSON_STRING)
                              */
 			    return JSON_STRING;
 			}
-#line 1540 "jparse.c"
+#line 1545 "jparse.c"
 	YY_BREAK
 	case 4:
 YY_RULE_SETUP
 
-#line 251 "./jparse.l"
+#line 256 "./jparse.l"
 {
 			    /*
                              * number (JSON_NUMBER)
                              */
 			    return JSON_NUMBER;
 			}
-#line 1552 "jparse.c"
+#line 1557 "jparse.c"
 	YY_BREAK
 	case 5:
 YY_RULE_SETUP
 
-#line 258 "./jparse.l"
+#line 263 "./jparse.l"
 {
 			    /*
                              * null object (JSON_NULL)
                              */
 			    return JSON_NULL;
 			}
-#line 1564 "jparse.c"
+#line 1569 "jparse.c"
 	YY_BREAK
 	case 6:
 YY_RULE_SETUP
 
-#line 265 "./jparse.l"
+#line 270 "./jparse.l"
 {
 			    /*
                              * true (JSON_TRUE)
                              */
 			    return JSON_TRUE;
 			}
-#line 1576 "jparse.c"
+#line 1581 "jparse.c"
 	YY_BREAK
 	case 7:
 YY_RULE_SETUP
 
-#line 271 "./jparse.l"
+#line 276 "./jparse.l"
 {
 			    /*
                              * false (JSON_FALSE)
@@ -1641,84 +1646,84 @@ YY_RULE_SETUP
                              */
 			    return JSON_FALSE;
 			}
-#line 1591 "jparse.c"
+#line 1596 "jparse.c"
 	YY_BREAK
 	case 8:
 YY_RULE_SETUP
 
-#line 281 "./jparse.l"
+#line 286 "./jparse.l"
 {
 			    /*
                              * start of object - open brace i.e. "{" (JSON_OPEN_BRACE)
                              */
 			    return JSON_OPEN_BRACE;
 			}
-#line 1603 "jparse.c"
+#line 1608 "jparse.c"
 	YY_BREAK
 	case 9:
 YY_RULE_SETUP
 
-#line 287 "./jparse.l"
+#line 292 "./jparse.l"
 {
 			    /*
                              * end of object - close brace i.e. "}" (JSON_CLOSE_BRACE)
                              */
 			    return JSON_CLOSE_BRACE;
 			}
-#line 1615 "jparse.c"
+#line 1620 "jparse.c"
 	YY_BREAK
 	case 10:
 YY_RULE_SETUP
 
-#line 294 "./jparse.l"
+#line 299 "./jparse.l"
 {
 			    /*
                              * start of array - open bracket i.e. "[" (JSON_OPEN_BRACKET)
                              */
 			    return JSON_OPEN_BRACKET;
 			}
-#line 1627 "jparse.c"
+#line 1632 "jparse.c"
 	YY_BREAK
 	case 11:
 YY_RULE_SETUP
 
-#line 300 "./jparse.l"
+#line 305 "./jparse.l"
 {
 			    /*
                              * end of array - close bracket i.e. "]" (JSON_CLOSE_BRACKET)
                              */
 			    return JSON_CLOSE_BRACKET;
 			}
-#line 1639 "jparse.c"
+#line 1644 "jparse.c"
 	YY_BREAK
 	case 12:
 YY_RULE_SETUP
 
-#line 307 "./jparse.l"
+#line 312 "./jparse.l"
 {
 			    /*
                              * colon or 'equals' (JSON_COLON)
                              */
 			    return JSON_COLON;
 			}
-#line 1651 "jparse.c"
+#line 1656 "jparse.c"
 	YY_BREAK
 	case 13:
 YY_RULE_SETUP
 
-#line 314 "./jparse.l"
+#line 319 "./jparse.l"
 {
 			    /*
                              * comma: name/value pair separator (JSON_COMMA)
                              */
 			    return JSON_COMMA;
 			}
-#line 1663 "jparse.c"
+#line 1668 "jparse.c"
 	YY_BREAK
 	case 14:
 YY_RULE_SETUP
 
-#line 321 "./jparse.l"
+#line 326 "./jparse.l"
 {
 			    /*
                              * invalid token: any other character (regexp ".")
@@ -1754,7 +1759,7 @@ YY_RULE_SETUP
 			     */
 			    return token;
 			}
-#line 1704 "jparse.c"
+#line 1709 "jparse.c"
 	YY_BREAK
 	case 15:
 /* rule 15 can match eol */
@@ -1762,7 +1767,7 @@ YY_RULE_SETUP
 
 YY_FATAL_ERROR("flex scanner jammed");
 	YY_BREAK
-#line 1712 "jparse.c"
+#line 1717 "jparse.c"
 	case YY_STATE_EOF(INITIAL):
 		yyterminate();
 
@@ -3057,7 +3062,7 @@ void yyfree (void * ptr , yyscan_t yyscanner) {
 	free( (char *) ptr );	/* see yyrealloc() for (char *) cast */
 }
 
-#line 357 "./jparse.l"
+#line 362 "./jparse.l"
 
 
 /*
