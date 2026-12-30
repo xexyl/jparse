@@ -431,6 +431,44 @@ else
     EXIT_CODE=4
 fi
 
+# -e and -Q must do the same thing for stdin as for a single arg: remove the
+# double quotes if they enclose the data, and otherwise leave them alone
+#
+echo "$0: about to run test #14" 1>&2
+TEST_FAILED=
+for opt in -e -Q; do
+    for str in '"foo"' '6"' '"foo' '""' '"'; do
+	echo "printf '%s' '$str' | $JSTRENCODE $opt -n"
+	EXPECTED="$($JSTRENCODE "$opt" -n "$str")"
+	RESULT="$(printf '%s' "$str" | $JSTRENCODE "$opt" -n)"
+	if [[ -z "$RESULT" || "$RESULT" != "$EXPECTED" ]]; then
+	    echo "$0: test #14 EXPECTED: $EXPECTED"  1>&2
+	    echo "$0: test #14 RESULT: $RESULT" 1>&2
+	    TEST_FAILED=1
+	fi
+    done
+done
+if [[ -z "$TEST_FAILED" ]]; then
+    echo "$0: test #14 passed" 1>&2
+else
+    echo "$0: test #14 failed" 1>&2
+    EXIT_CODE=4
+fi
+
+echo "$0: about to run test #15" 1>&2
+echo "$JSTRENCODE -N -Q -n '\"foo\"'"
+EXPECTED='"foo"'
+RESULT="$($JSTRENCODE -N -Q -n '"foo"')"
+status="$?"
+if [[ $status -eq 0 && "$RESULT" = "$EXPECTED" ]]; then
+    echo "$0: test #15 passed" 1>&2
+else
+    echo "$0: test #15 failed" 1>&2
+    echo "$0: test #15 EXPECTED: $EXPECTED"  1>&2
+    echo "$0: test #15 RESULT: $RESULT" 1>&2
+    EXIT_CODE=4
+fi
+
 # All Done!!! All Done!!! -- Jessica Noll, Age 2
 #
 if [[ $EXIT_CODE == 0 ]]; then
