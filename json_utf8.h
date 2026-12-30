@@ -75,5 +75,6 @@ extern int32_t surrogate_pair_to_codepoint(int32_t hi, int32_t lo);
 extern int codepoint_to_unicode(char *str, unsigned int val);
 extern uint32_t utf8_to_codepoint(const char *str);
 extern bool is_surrogate_pair(const int32_t xa, const int32_t xb);
+extern bool is_valid_utf8(char const *str, size_t len, size_t *bad_offset);
 
 #endif /* INCLUDE_JSON_UTF8_H */

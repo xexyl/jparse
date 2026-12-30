@@ -3665,6 +3665,7 @@ json_conv_string(char const *ptr, size_t len, bool quote)
     struct json *ret = NULL;		    /* JSON parser tree node to return */
     struct json_string *item = NULL;	    /* JSON string item inside JSON parser tree node */
     size_t alloc_len = 0;		    /* allocated size of item->as_str including guard bytes */
+    size_t bad_offset = 0;		    /* offset of first invalid UTF-8 sequence */
 
     /*
      * allocate an initialized JSON parse tree item
@@ -3745,6 +3746,19 @@ json_conv_string(char const *ptr, size_t len, bool quote)
     strncpy(item->as_str, ptr, len);
     item->as_str[len] = '\0';	/* paranoia */
     item->as_str[len+1] = '\0';	/* paranoia */
+
+    /*
+     * JSON text must be valid UTF-8
+     *
+     * NOTE: we check this here and not in json_decode() because jstrdecode(1)
+     * must be able to decode what jstrencode(1) made out of arbitrary binary
+     * data, and jstrencode(1) does not change bytes >= 0x80.
+     */
+    if (is_valid_utf8(ptr, len, &bad_offset) == false) {
+	warn(__func__, "invalid UTF-8 in JSON string at byte offset: %zu: 0x%02x",
+		       bad_offset, (uint8_t)ptr[bad_offset]);
+	return ret;
+    }
 
     /*
      * decode the JSON encoded string
