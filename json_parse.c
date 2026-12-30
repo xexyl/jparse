@@ -1313,6 +1313,67 @@ chkbyte2asciistr(void)
 
 
 /*
+ * scan_u_escapes - scan for \uxxxx, possibly followed by another \uxxxx
+ *
+ * given:
+ *	ptr	    start of the \-escape, i.e. it should point to the \
+ *	len	    number of bytes available, starting at ptr
+ *	xa	    where to store the value of the first \uxxxx
+ *	xb	    where to store the value of the second \uxxxx
+ *
+ * returns:
+ *	2 ==> found \uxxxx\uxxxx, *xa and *xb are set
+ *	1 ==> found only a single \uxxxx, *xa is set
+ *	0 ==> ptr does not start with \uxxxx
+ *
+ * NOTE: we do not use sscanf(3) with %4x for this because %x skips leading
+ * whitespace, and because it does not know about len so it might read beyond the
+ * end of the block.
+ */
+static int
+scan_u_escapes(char const *ptr, size_t len, uint32_t *xa, uint32_t *xb)
+{
+    uint32_t val[2] = { 0, 0 };	/* values of the \uxxxx found */
+    int found = 0;		/* number of \uxxxx found */
+    size_t i;
+    char c = 0;			/* hex digit to convert */
+
+    /*
+     * firewall
+     */
+    if (ptr == NULL || xa == NULL || xb == NULL) {
+	warn(__func__, "called with NULL ptr");
+	return 0;
+    }
+
+    while (found < 2 && len >= LITLEN("\\uxxxx") && ptr[0] == '\\' && ptr[1] == 'u') {
+	for (i = 2; i < LITLEN("\\uxxxx"); ++i) {
+	    c = ptr[i];
+	    if (!isxdigit((unsigned char)c)) {
+		break;
+	    }
+	    val[found] = (val[found] << 4) |
+			 (uint32_t)(isdigit((unsigned char)c) ? c - '0' : tolower((unsigned char)c) - 'a' + 10);
+	}
+	if (i < LITLEN("\\uxxxx")) {
+	    break;
+	}
+	++found;
+	ptr += LITLEN("\\uxxxx");
+	len -= LITLEN("\\uxxxx");
+    }
+
+    if (found > 0) {
+	*xa = val[0];
+    }
+    if (found > 1) {
+	*xb = val[1];
+    }
+    return found;
+}
+
+
+/*
  * decode_json_string - return the decoding of a JSON encoded block of memory
  *
  * given:
@@ -1497,20 +1558,8 @@ decode_json_string(char const *ptr, size_t len, size_t mlen, size_t *retlen)
 		 * we check for a second \uxxxx first, in case it is a surrogate
 		 * pair
 		 */
-		scanned = sscanf(ptr + i + 2, "%4x\\u%4x", &xa, &xb);
-		if (scanned == EOF) {
-		    /* error - clear allocated length and free buffer */
-		    if (retlen != NULL) {
-			*retlen = 0;
-		    }
-		    if (ret != NULL) {
-			free(ret);
-			ret = NULL;
-		    }
-
-		    warn(__func__, "reached EOF trying to scan for hex bytes");
-		    return NULL;
-		} else if (scanned == 1 || (scanned == 2 && surrogate_pair_to_codepoint((int32_t)xa, (int32_t)xb) < 0)) {
+		scanned = scan_u_escapes(ptr + i, len - i, &xa, &xb);
+		if (scanned == 1 || (scanned == 2 && surrogate_pair_to_codepoint((int32_t)xa, (int32_t)xb) < 0)) {
 		    /*
 		     * no possible surrogate pair found so proceed like there
 		     * was not another \uxxxx
@@ -1618,7 +1667,7 @@ decode_json_string(char const *ptr, size_t len, size_t mlen, size_t *retlen)
 		    ret = NULL;
 		}
 
-		warn(__func__, "found invalid JSON \\-escape while decoding: followed by 0x%02x", (uint8_t)c);
+		warn(__func__, "found invalid JSON \\-escape while decoding: followed by 0x%02x", (uint8_t)n);
 		return NULL;
 	    }
 	}
@@ -1815,16 +1864,8 @@ json_decode(char const *ptr, size_t len, bool quote, size_t *retlen)
 		}
 		xa = 0;
 		xb = 0;
-		scanned = sscanf(ptr + i + 2, "%4x\\u%4x", &xa, &xb);
-		if (scanned == EOF) {
-		    /* error - clear allocated length and free buffer */
-		    if (retlen != NULL) {
-			*retlen = 0;
-		    }
-
-		    warn(__func__, "reached EOF trying to scan for hex bytes");
-		    return NULL;
-		} else if (scanned == 1 || (scanned == 2 && surrogate_pair_to_codepoint((int32_t)xa, (int32_t)xb) < 0)) {
+		scanned = scan_u_escapes(ptr + i, len - i, &xa, &xb);
+		if (scanned == 1 || (scanned == 2 && surrogate_pair_to_codepoint((int32_t)xa, (int32_t)xb) < 0)) {
 		    surrogate = xa;
 		    bytes = utf8len(ptr + i, surrogate);
 		    if (bytes <= 0) {
@@ -1897,7 +1938,7 @@ json_decode(char const *ptr, size_t len, bool quote, size_t *retlen)
 		if (retlen != NULL) {
 		    *retlen = 0;
 		}
-		warn(__func__, "found invalid JSON \\-escape: followed by 0x%02x", (uint8_t)c);
+		warn(__func__, "found invalid JSON \\-escape: followed by 0x%02x", (uint8_t)n);
 		return NULL;
 	    }
 	}

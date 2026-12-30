@@ -84,6 +84,48 @@ test_null_slice(void)
 }
 
 
+/*
+ * test_surrogate_pairs - both halves of a surrogate pair must be a full \uxxxx within len
+ */
+static int
+test_surrogate_pairs(void)
+{
+    static char const * const bad[] = {
+	"\\ud83d\\u de00", "\\u d83d\\ude00", "\\ud83d\\u\nde00", "\\ud83d\\u+de00", "\\ud83d\\ude0",
+	NULL
+    };
+    char *decoded = NULL;
+    size_t retlen = 0;
+    size_t i;
+    int ret = 0;
+
+    decoded = json_decode("\\uD83D\\ude00", 12, false, &retlen);
+    if (decoded == NULL || retlen != 4 || memcmp(decoded, "\xf0\x9f\x98\x80", 4) != 0) {
+	fprintf(stderr, "json_decode() did not decode a valid surrogate pair\n");
+	ret = 1;
+    }
+    free(decoded);
+
+    for (i = 0; bad[i] != NULL; ++i) {
+	decoded = json_decode(bad[i], strlen(bad[i]), false, &retlen);
+	if (decoded != NULL) {
+	    fprintf(stderr, "json_decode() accepted a malformed surrogate pair, bad[%zu]\n", i);
+	    free(decoded);
+	    ret = 1;
+	}
+    }
+
+    /* the second half is beyond len so this is a lone surrogate */
+    decoded = json_decode("\\ud83d\\ude00", 6, false, &retlen);
+    if (decoded != NULL) {
+	fprintf(stderr, "json_decode() read a surrogate pair beyond len\n");
+	free(decoded);
+	ret = 1;
+    }
+    return ret;
+}
+
+
 static int
 test_parse_json_len_limit(void)
 {
@@ -145,6 +187,7 @@ main(void)
     ret |= test_malformed_unicode();
     ret |= test_bool_slice();
     ret |= test_null_slice();
+    ret |= test_surrogate_pairs();
     ret |= test_parse_json_len_limit();
     ret |= test_parse_json_stream_null_filename_uses_stream();
     return ret;
