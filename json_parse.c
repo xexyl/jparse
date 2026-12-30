@@ -3727,6 +3727,7 @@ json_conv_string(char const *ptr, size_t len, bool quote)
 	++ptr;
         quote = false; /* Important! If this is not done the json_decode() function WILL FAIL! */
 	len -= 2;
+	item->as_str_len = len;	/* as_str will not have the surrounding '"'s */
     }
 
     /*
