@@ -137,6 +137,34 @@ test_parse_json_stream_null_filename_uses_stream(void)
 }
 
 
+/*
+ * test_string_as_str_len - as_str_len is the length of as_str, without any surrounding '"'s
+ */
+static int
+test_string_as_str_len(void)
+{
+    struct json *node = NULL;
+    int ret = 0;
+
+    node = json_conv_string("\"foo\"", 5, true);
+    if (node == NULL || node->item.string.converted == false || node->item.string.as_str_len != 3 ||
+	node->item.string.same == false) {
+	fprintf(stderr, "json_conv_string() set wrong as_str_len or same for a quoted string\n");
+	ret = 1;
+    }
+    free_tree(node);
+
+    node = json_conv_string("\"f\\/o\"", 6, true);
+    if (node == NULL || node->item.string.converted == false || node->item.string.as_str_len != 4 ||
+	node->item.string.same == true) {
+	fprintf(stderr, "json_conv_string() set wrong as_str_len or same for a quoted string with an escape\n");
+	ret = 1;
+    }
+    free_tree(node);
+    return ret;
+}
+
+
 int
 main(void)
 {
@@ -147,5 +175,6 @@ main(void)
     ret |= test_null_slice();
     ret |= test_parse_json_len_limit();
     ret |= test_parse_json_stream_null_filename_uses_stream();
+    ret |= test_string_as_str_len();
     return ret;
 }
