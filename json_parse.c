@@ -2624,8 +2624,8 @@ json_process_decimal(struct json_number *item, char const *str, size_t len)
      */
     if (str[0] == '-') {
 
-	/* parse JSON integer that is < 0 */
-	item->is_negative = true;
+	/* parse JSON integer that is < 0, except that -0 is not < 0 */
+	item->is_negative = !(len == 2 && str[1] == '0');
 
         /*
 	 * JSON spec detail: lone - invalid JSON
