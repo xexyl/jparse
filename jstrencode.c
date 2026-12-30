@@ -557,6 +557,7 @@ main(int argc, char **argv)
 		} else {
 		    dbg(DBG_LOW, "encoded buf size: %zu", jstr->bufsiz);
 		}
+		continue;
 
 	    } else {
 
