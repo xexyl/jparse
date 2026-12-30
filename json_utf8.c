@@ -392,3 +392,107 @@ is_surrogate_pair(const int32_t xa, const int32_t xb)
     }
     return false;
 }
+
+
+/*
+ * is_valid_utf8    - determine if a block of memory is entirely valid UTF-8
+ *
+ * given:
+ *
+ *	str		block of memory to check, need not be NUL terminated
+ *	len		length of the block in bytes
+ *	bad_offset	if != NULL, set to the offset of the start of the first
+ *			invalid sequence when false is returned
+ *
+ * returns:
+ *	true ==> every byte belongs to a well-formed UTF-8 sequence (a block of
+ *		 length 0 is valid)
+ *	false ==> str is NULL or an invalid sequence was found
+ *
+ * This is the "Well-Formed UTF-8 Byte Sequences" table of the Unicode standard
+ * (the same as the UTF8-octets syntax of RFC 3629). In other words we reject
+ * stray continuation bytes, truncated sequences, overlong encodings, encoded
+ * surrogates (U+D800 - U+DFFF) and anything beyond U+10FFFF. Non-characters like
+ * U+FFFF are valid UTF-8 so those are not rejected.
+ *
+ * NOTE: NUL bytes are valid UTF-8 and do NOT end the check.
+ */
+bool
+is_valid_utf8(char const *str, size_t len, size_t *bad_offset)
+{
+    size_t i = 0;	/* offset of the current sequence */
+    size_t need = 0;	/* number of continuation bytes that must follow */
+    size_t j = 0;	/* continuation byte we are checking */
+    uint8_t c = 0;	/* a byte of the current sequence */
+    uint8_t low = 0;	/* lowest valid value of the next continuation byte */
+    uint8_t high = 0;	/* highest valid value of the next continuation byte */
+    bool valid = true;	/* false ==> current sequence is invalid */
+
+    /*
+     * firewall
+     */
+    if (str == NULL) {
+	warn(__func__, "str is NULL");
+	if (bad_offset != NULL) {
+	    *bad_offset = 0;
+	}
+	return false;
+    }
+
+    for (i = 0; i < len; i += need + 1) {
+
+	/*
+	 * the first byte determines the length of the sequence, and in some
+	 * cases it also restricts the range of the second byte
+	 */
+	c = (uint8_t)str[i];
+	low = 0x80;
+	high = 0xBF;
+	valid = true;
+	if (c <= 0x7F) {
+	    need = 0;
+	} else if (c >= 0xC2 && c <= 0xDF) {
+	    need = 1;
+	} else if (c >= 0xE0 && c <= 0xEF) {
+	    need = 2;
+	    if (c == 0xE0) {
+		low = 0xA0;	/* anything lower is overlong */
+	    } else if (c == 0xED) {
+		high = 0x9F;	/* anything higher is a surrogate */
+	    }
+	} else if (c >= 0xF0 && c <= 0xF4) {
+	    need = 3;
+	    if (c == 0xF0) {
+		low = 0x90;	/* anything lower is overlong */
+	    } else if (c == 0xF4) {
+		high = 0x8F;	/* anything higher is beyond U+10FFFF */
+	    }
+	} else {
+	    /* continuation byte, overlong 2 byte sequence or > U+10FFFF */
+	    valid = false;
+	}
+
+	/*
+	 * check the continuation bytes, if there are any
+	 */
+	if (valid && need > len - i - 1) {
+	    valid = false;	/* truncated sequence */
+	}
+	for (j = 1; valid && j <= need; ++j) {
+	    c = (uint8_t)str[i + j];
+	    if (c < low || c > high) {
+		valid = false;
+	    }
+	    low = 0x80;
+	    high = 0xBF;
+	}
+
+	if (!valid) {
+	    if (bad_offset != NULL) {
+		*bad_offset = i;
+	    }
+	    return false;
+	}
+    }
+    return true;
+}

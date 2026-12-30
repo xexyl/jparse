@@ -46,6 +46,63 @@ test_malformed_unicode(void)
 }
 
 
+/*
+ * test_invalid_utf8 - JSON strings must be valid UTF-8 but json_decode() is binary safe
+ */
+static int
+test_invalid_utf8(void)
+{
+    static char const * const good[] = {
+	"\"\"", "\"abc\"", "\"\x7f\"",
+	"\"\xc2\x80\"", "\"\xdf\xbf\"",				/* U+0080, U+07FF */
+	"\"\xe0\xa0\x80\"", "\"\xed\x9f\xbf\"",			/* U+0800, U+D7FF */
+	"\"\xee\x80\x80\"", "\"\xef\xbf\xbf\"",			/* U+E000, U+FFFF */
+	"\"\xf0\x90\x80\x80\"", "\"\xf4\x8f\xbf\xbf\"",		/* U+10000, U+10FFFF */
+	NULL
+    };
+    static char const * const bad[] = {
+	"\"\x80\"", "\"\xbf\"", "\"abc\xff\"", "\"\xfe\"",	/* stray bytes */
+	"\"\xc0\xaf\"", "\"\xc1\xbf\"",				/* overlong */
+	"\"\xe0\x9f\xbf\"", "\"\xf0\x8f\xbf\xbf\"",		/* overlong */
+	"\"\xed\xa0\x80\"", "\"\xed\xbf\xbf\"",			/* surrogates */
+	"\"\xf4\x90\x80\x80\"", "\"\xf5\x80\x80\x80\"",		/* > U+10FFFF */
+	"\"\xc2\"", "\"\xe2\x82\"", "\"\xf0\x9f\x98\"",		/* truncated */
+	"\"\xe2\x82g\"", "\"\xc3\xa9\xa9\"",			/* bad continuation */
+	NULL
+    };
+    struct json *node = NULL;
+    char *decoded = NULL;
+    size_t retlen = 0;
+    size_t i;
+    int ret = 0;
+
+    for (i = 0; good[i] != NULL; ++i) {
+	node = json_conv_string(good[i], strlen(good[i]), true);
+	if (node == NULL || node->item.string.converted == false) {
+	    fprintf(stderr, "json_conv_string() rejected valid UTF-8, good[%zu]\n", i);
+	    ret = 1;
+	}
+	free_tree(node);
+    }
+    for (i = 0; bad[i] != NULL; ++i) {
+	node = json_conv_string(bad[i], strlen(bad[i]), true);
+	if (node == NULL || node->item.string.converted == true) {
+	    fprintf(stderr, "json_conv_string() accepted invalid UTF-8, bad[%zu]\n", i);
+	    ret = 1;
+	}
+	free_tree(node);
+    }
+
+    decoded = json_decode("\x80\xff", 2, false, &retlen);
+    if (decoded == NULL || retlen != 2 || memcmp(decoded, "\x80\xff", 2) != 0) {
+	fprintf(stderr, "json_decode() did not preserve raw binary bytes\n");
+	ret = 1;
+    }
+    free(decoded);
+    return ret;
+}
+
+
 static int
 test_bool_slice(void)
 {
@@ -185,6 +242,7 @@ main(void)
     int ret = 0;
 
     ret |= test_malformed_unicode();
+    ret |= test_invalid_utf8();
     ret |= test_bool_slice();
     ret |= test_null_slice();
     ret |= test_surrogate_pairs();
