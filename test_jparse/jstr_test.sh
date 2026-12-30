@@ -431,6 +431,19 @@ else
     EXIT_CODE=4
 fi
 
+echo "$0: about to run test #14" 1>&2
+echo "printf bar | $JSTRENCODE -n foo - baz"
+EXPECTED='"foobarbaz"'
+RESULT="$(printf bar | $JSTRENCODE -n foo - baz)"
+if [[ "$RESULT" = "$EXPECTED" ]]; then
+    echo "$0: test #14 passed" 1>&2
+else
+    echo "$0: test #14 failed" 1>&2
+    echo "$0: test #14 EXPECTED: $EXPECTED"  1>&2
+    echo "$0: test #14 RESULT: $RESULT" 1>&2
+    EXIT_CODE=4
+fi
+
 # All Done!!! All Done!!! -- Jessica Noll, Age 2
 #
 if [[ $EXIT_CODE == 0 ]]; then
