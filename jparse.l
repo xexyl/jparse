@@ -154,9 +154,14 @@ JSON_NL			\n+
  *
  * ...and this is the current one:
  *
- * JSON_STRING	        \"([^"\x01-\x1f]|\\\")*\"
+ * JSON_STRING	        \"([^"\\\x01-\x1f]|\\[^\x01-\x1f])*\"
+ *
+ * NOTE: a backslash must only match together with the character that it escapes.
+ * If it could match by itself then the closing '"' of a string that ends in an
+ * escaped backslash, such as "foo\\", could be taken for an escaped '"' and the
+ * token would run on into the next string.
  */
-JSON_STRING		\"([^"\x01-\x1f]|\\\")*\"
+JSON_STRING		\"([^"\\\x01-\x1f]|\\[^\x01-\x1f])*\"
 /*
  * JSON_INTEGER         -?([1-9][0-9]*|0)
  */
