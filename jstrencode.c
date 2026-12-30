@@ -340,13 +340,16 @@ jstrencode_stream(FILE *in_stream, bool skip_enclosing, bool ignore_first, bool 
 
     /*
      * case: we might need to remove either the leading or trailing double quotes, but not both
+     *
+     * NOTE: if both ignore_first and remove_last are true then the quotes do not
+     * enclose the data, so like with args we do not remove a lone one.
      */
     } else {
 
 	/*
 	 * remove, if needed, a leading double quote
 	 */
-	if (ignore_first == true && inputlen > 0 && input[0] == '"') {
+	if (remove_last == false && ignore_first == true && inputlen > 0 && input[0] == '"') {
 
 	    /*
 	     * remove leading double quote
@@ -360,7 +363,7 @@ jstrencode_stream(FILE *in_stream, bool skip_enclosing, bool ignore_first, bool 
 	/*
 	 * remove, if needed, a trailing double quote
 	 */
-	} else if (remove_last == true && inputlen > 0 && input[inputlen-1] == '"') {
+	} else if (ignore_first == false && remove_last == true && inputlen > 0 && input[inputlen-1] == '"') {
 
 	    /*
 	     * remove trailing double quote
@@ -379,9 +382,10 @@ jstrencode_stream(FILE *in_stream, bool skip_enclosing, bool ignore_first, bool 
     buf = json_encode(input, inputlen, &bufsiz, skip_enclosing);
     if (buf == NULL) {
 	/* free input */
-	if (input != NULL) {
-	    free(input);
-	    input = NULL;
+	if (orig_input != NULL) {
+	    free(orig_input);	/* NOTE: input might no longer point to the start of it */
+	    orig_input = NULL;
+	    input = NULL; /* paranoia */
 	}
 
 	warn(__func__, "error while encoding buffer");
@@ -593,12 +597,12 @@ main(int argc, char **argv)
 	    /*
 	     * case: we need to remove BOTH a leading and a trailing double quote
 	     */
-	    if (skip_concat_quotes == true && i == optind && i == argc-1 && inputlen > 1) {
+	    if (skip_concat_quotes == true && i == optind && i == argc-1) {
 
 		/*
 		 * remove both the leading and a trailing double quotes
 		 */
-		if (input[0] == '"' && input[inputlen-1] == '"') {
+		if (inputlen > 1 && input[0] == '"' && input[inputlen-1] == '"') {
 		    dbg(DBG_HIGH, "removing leading and trailing double quotes from arg[%d]", i-optind);
 		    /*
 		     * NOTE: we don't do input[0] = '\0' because of the ++input
@@ -673,9 +677,9 @@ main(int argc, char **argv)
 	    /*
 	     * free duplicated arg if -N
 	     */
-	    if (ignore_nl && input != NULL) {
-		free(input);
-		input = NULL;
+	    if (dup_input != NULL) {
+		free(dup_input);	/* NOTE: input might no longer point to the start of it */
+		dup_input = NULL;
 	    }
 	}
 
@@ -692,7 +696,7 @@ main(int argc, char **argv)
 	 * NOTE: jstrencode_stream() adds the allocated struct jstring * to the
 	 * encoded JSON strings list
 	 */
-	jstr = jstrencode_stream(stdin, skip_concat_quotes, skip_each, skip_each, ignore_nl);
+	jstr = jstrencode_stream(stdin, skip_each, skip_concat_quotes, skip_concat_quotes, ignore_nl);
 	if (jstr != NULL) {
 	    dbg(DBG_MED, "encode length: %zu", jstr->bufsiz);
 	} else {
